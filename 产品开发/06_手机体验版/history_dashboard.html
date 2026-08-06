@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>历史趋势 — 运动系统面板</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+        .container { max-width: 480px; margin: 0 auto; }
+        .header { text-align: center; padding: 20px 0; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 20px; }
+        .header h1 { font-size: 22px; background: linear-gradient(90deg, #00d4ff, #7b2cbf); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        /* 周期切换 */
+        .period-tabs {
+            display: flex; gap: 8px; margin-bottom: 20px;
+        }
+        .period-tab {
+            flex: 1; padding: 10px; text-align: center;
+            background: rgba(255,255,255,0.05); border-radius: 12px;
+            font-size: 13px; cursor: pointer; border: 1px solid transparent;
+        }
+        .period-tab.active { background: rgba(0,212,255,0.1); border-color: #00d4ff; color: #00d4ff; }
+
+        /* 统计卡片 */
+        .summary-cards {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;
+            margin-bottom: 20px;
+        }
+        .summary-card {
+            background: rgba(255,255,255,0.05); border-radius: 16px;
+            padding: 16px; text-align: center;
+        }
+        .summary-label { font-size: 11px; color: #888; }
+        .summary-value { font-size: 22px; font-weight: 700; margin-top: 4px; }
+        .summary-change { font-size: 11px; margin-top: 4px; }
+        .up { color: #4CAF50; }
+        .down { color: #F44336; }
+
+        /* 图表区域 */
+        .chart-card {
+            background: rgba(255,255,255,0.05); border-radius: 20px;
+            padding: 20px; margin-bottom: 20px;
+        }
+        .chart-title { font-size: 14px; color: #00d4ff; margin-bottom: 15px; }
+        .chart-canvas { width: 100%; height: 180px; }
+
+        /* 运动频次 */
+        .freq-card {
+            background: rgba(255,255,255,0.05); border-radius: 20px;
+            padding: 20px; margin-bottom: 20px;
+        }
+        .freq-bar {
+            display: flex; align-items: center; gap: 10px;
+            margin-bottom: 10px;
+        }
+        .freq-name { width: 80px; font-size: 12px; color: #aaa; }
+        .freq-track { flex: 1; height: 8px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden; }
+        .freq-fill { height: 100%; border-radius: 4px; transition: width 0.8s; }
+        .freq-count { width: 30px; text-align: right; font-size: 12px; color: #888; }
+
+        /* 雷达图 */
+        .radar-card {
+            background: rgba(255,255,255,0.05); border-radius: 20px;
+            padding: 20px; margin-bottom: 20px; text-align: center;
+        }
+        .radar-canvas { width: 240px; height: 240px; margin: 0 auto; }
+    </style>
+<base target="_blank">
+</head>
+<body>
+    <div class="container">
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 0;margin-bottom:4px;">
+            <a href="/index.html" style="color:#888;text-decoration:none;font-size:13px;">← 返回</a>
+            <div style="flex:1;"></div>
+            <a href="/auth_pages.html" style="color:#888;text-decoration:none;font-size:13px;" id="headerUserName">👤 未登录</a>
+        </div>
+
+        <div class="header">
+            <h1>📈 历史趋势</h1>
+        </div>
+
+        <div class="period-tabs">
+            <div class="period-tab active">本周</div>
+            <div class="period-tab">本月</div>
+            <div class="period-tab">本季</div>
+        </div>
+
+        <div class="summary-cards">
+            <div class="summary-card">
+                <div class="summary-label">总消耗</div>
+                <div class="summary-value" style="color:#ff6b6b">8,420</div>
+                <div class="summary-change up">↑ 12% 较上周</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-label">运动次数</div>
+                <div class="summary-value" style="color:#4ecdc4">14</div>
+                <div class="summary-change up">↑ 3次 较上周</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-label">平均MET</div>
+                <div class="summary-value" style="color:#ffe66d">5.8</div>
+                <div class="summary-change down">↓ 0.2 较上周</div>
+            </div>
+            <div class="summary-card">
+                <div class="summary-label">目标达成率</div>
+                <div class="summary-value" style="color:#a8e6cf">92%</div>
+                <div class="summary-change up">↑ 8% 较上周</div>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <div class="chart-title">🔥 每日消耗趋势 (kcal)</div>
+            <canvas class="chart-canvas" id="trendChart"></canvas>
+        </div>
+
+        <div class="freq-card">
+            <div class="chart-title">🏃 运动类型频次</div>
+            <div class="freq-bar">
+                <div class="freq-name">俯卧撑</div>
+                <div class="freq-track"><div class="freq-fill" style="width:85%;background:#ff6b6b"></div></div>
+                <div class="freq-count">12</div>
+            </div>
+            <div class="freq-bar">
+                <div class="freq-name">深蹲</div>
+                <div class="freq-track"><div class="freq-fill" style="width:70%;background:#4ecdc4"></div></div>
+                <div class="freq-count">10</div>
+            </div>
+            <div class="freq-bar">
+                <div class="freq-name">开合跳</div>
+                <div class="freq-track"><div class="freq-fill" style="width:50%;background:#ffe66d"></div></div>
+                <div class="freq-count">7</div>
+            </div>
+            <div class="freq-bar">
+                <div class="freq-name">仰卧起坐</div>
+                <div class="freq-track"><div class="freq-fill" style="width:35%;background:#a8e6cf"></div></div>
+                <div class="freq-count">5</div>
+            </div>
+            <div class="freq-bar">
+                <div class="freq-name">跳绳</div>
+                <div class="freq-track"><div class="freq-fill" style="width:20%;background:#ff8b94"></div></div>
+                <div class="freq-count">3</div>
+            </div>
+        </div>
+
+        <div class="radar-card">
+            <div class="chart-title">🎯 能力雷达图</div>
+            <canvas class="radar-canvas" id="radarChart"></canvas>
+        </div>
+    </div>
+
+    <script src="auth.js"></script>
+    <script>
+        // 从登录用户加载数据
+        (async function() {
+            await Auth.init();
+            if (Auth.currentUser && !Auth.isAdmin) {
+                document.getElementById('headerUserName').textContent = Auth.getUserAvatar() + ' ' + Auth.getUserDisplayName();
+
+                const sessions = Auth.getUserSessions(Auth.currentUser.id);
+                if (sessions.length > 0) {
+                    const totalKcal = sessions.reduce((s, r) => s + (r.total_kcal || 0), 0);
+                    const avgMet = sessions.length > 0 ? sessions.reduce((s, r) => s + (r.met_avg || 0), 0) / sessions.length : 0;
+                    // 更新统计卡片
+                    const summaryValues = document.querySelectorAll('.summary-value');
+                    if (summaryValues[0]) summaryValues[0].textContent = totalKcal.toLocaleString();
+                    if (summaryValues[1]) summaryValues[1].textContent = sessions.length;
+                    if (summaryValues[2]) summaryValues[2].textContent = avgMet.toFixed(1);
+                }
+            }
+        })();
+
+        // 折线图
+        const trendCanvas = document.getElementById('trendChart');
+        const tCtx = trendCanvas.getContext('2d');
+        trendCanvas.width = trendCanvas.offsetWidth * 2;
+        trendCanvas.height = trendCanvas.offsetHeight * 2;
+        tCtx.scale(2, 2);
+        const w = trendCanvas.offsetWidth, h = trendCanvas.offsetHeight;
+        const days = ['周一','周二','周三','周四','周五','周六','周日'];
+        const data = [1200, 980, 1350, 1100, 1420, 890, 1580];
+        const max = Math.max(...data) * 1.2;
+
+        // 网格
+        tCtx.strokeStyle = 'rgba(255,255,255,0.05)';
+        tCtx.lineWidth = 1;
+        for(let i=0;i<5;i++){ tCtx.beginPath(); tCtx.moveTo(0, h/4*i); tCtx.lineTo(w, h/4*i); tCtx.stroke(); }
+
+        // 折线
+        tCtx.strokeStyle = '#00d4ff'; tCtx.lineWidth = 2; tCtx.beginPath();
+        data.forEach((v,i)=>{ const x = (i/(data.length-1))*w; const y = h-(v/max)*h; i===0?tCtx.moveTo(x,y):tCtx.lineTo(x,y); });
+        tCtx.stroke();
+
+        // 填充
+        tCtx.lineTo(w, h); tCtx.lineTo(0, h); tCtx.closePath();
+        const grad = tCtx.createLinearGradient(0,0,0,h);
+        grad.addColorStop(0, 'rgba(0,212,255,0.2)'); grad.addColorStop(1, 'rgba(0,212,255,0)');
+        tCtx.fillStyle = grad; tCtx.fill();
+
+        // 点
+        data.forEach((v,i)=>{ const x=(i/(data.length-1))*w, y=h-(v/max)*h; tCtx.fillStyle='#00d4ff'; tCtx.beginPath(); tCtx.arc(x,y,3,0,Math.PI*2); tCtx.fill(); });
+
+        // 雷达图
+        const rCanvas = document.getElementById('radarChart');
+        const rCtx = rCanvas.getContext('2d');
+        rCanvas.width = 480; rCanvas.height = 480;
+        rCtx.scale(2, 2);
+        const cx = 120, cy = 120, r = 90;
+        const attrs = ['力量','耐力','敏捷','柔韧','心肺','意志'];
+        const values = [0.56, 0.70, 0.44, 0.36, 0.62, 0.80];
+        const sides = 6;
+
+        // 网格
+        for(let level=1; level<=4; level++){
+            rCtx.strokeStyle = 'rgba(255,255,255,0.1)'; rCtx.beginPath();
+            for(let i=0; i<=sides; i++){
+                const angle = (Math.PI*2/sides)*i - Math.PI/2;
+                const x = cx + Math.cos(angle)*(r*level/4);
+                const y = cy + Math.sin(angle)*(r*level/4);
+                i===0?rCtx.moveTo(x,y):rCtx.lineTo(x,y);
+            }
+            rCtx.stroke();
+        }
+
+        // 轴线
+        for(let i=0; i<sides; i++){
+            const angle = (Math.PI*2/sides)*i - Math.PI/2;
+            rCtx.strokeStyle = 'rgba(255,255,255,0.1)';
+            rCtx.beginPath(); rCtx.moveTo(cx, cy); rCtx.lineTo(cx+Math.cos(angle)*r, cy+Math.sin(angle)*r); rCtx.stroke();
+            // 标签
+            rCtx.fillStyle = '#aaa'; rCtx.font = '10px sans-serif'; rCtx.textAlign = 'center';
+            rCtx.fillText(attrs[i], cx+Math.cos(angle)*(r+15), cy+Math.sin(angle)*(r+15));
+        }
+
+        // 数据面
+        rCtx.fillStyle = 'rgba(0,212,255,0.2)'; rCtx.strokeStyle = '#00d4ff'; rCtx.lineWidth = 2; rCtx.beginPath();
+        values.forEach((v,i)=>{ const angle=(Math.PI*2/sides)*i-Math.PI/2; const x=cx+Math.cos(angle)*r*v, y=cy+Math.sin(angle)*r*v; i===0?rCtx.moveTo(x,y):rCtx.lineTo(x,y); });
+        rCtx.closePath(); rCtx.fill(); rCtx.stroke();
+    </script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+{
+  "version": "1.2.0",
+  "source_note": "MET 基准值优先采用 2011 ACSM Compendium of Physical Activities（Ainsworth 等，2011）。对于 Compendium 未收录的具体动作（击掌俯卧撑、跳跃深蹲、负重仰卧起坐、哑铃弯举），采用相近类别进行合理估算，并标注为 [估算]。所有数值仍受个体强度、速度、动作幅度影响，需在 Phase 3 通过真实运动实验校准。",
+  "references": [
+    "Ainsworth BE, et al. 2011 Compendium of Physical Activities: a second update of codes and MET values. Med Sci Sports Exerc. 2011;43(8):1575-1581.",
+    "ACSM Compendium of Physical Activities 官网: https://sites.google.com/site/compendiumofphysicalactivities/"
+  ],
+  "exercises": {
+    "pushup_standard": {
+      "name": "俯卧撑（标准）",
+      "met_base": 3.8,
+      "category": "自重训练",
+      "source": "ACSM 2011 code 02022: calisthenics (e.g., push ups, sit ups, pull-ups, lunges), moderate effort",
+      "expected_hr_range": {
+        "min": 0.50,
+        "max": 0.70,
+        "note": "基于常见心率区间估算，个体差异大"
+      },
+      "intensity_adjustment": {
+        "max_up": 1.5,
+        "max_down": 1.5
+      },
+      "valid_for_mock": true
+    },
+    "pushup_clap": {
+      "name": "俯卧撑（击掌）",
+      "met_base": 8.0,
+      "category": "自重训练",
+      "source": "[估算] ACSM 2011 code 02020: calisthenics, vigorous effort（击掌俯卧撑为爆发力变式，Compendium 未单列）",
+      "expected_hr_range": {
+        "min": 0.65,
+        "max": 0.85,
+        "note": "基于常见心率区间估算，个体差异大"
+      },
+      "intensity_adjustment": {
+        "max_up": 1.5,
+        "max_down": 1.5
+      },
+      "valid_for_mock": true
+    },
+    "situp_standard": {
+      "name": "仰卧起坐（标准）",
+      "met_base": 2.8,
+      "category": "自重训练",
+      "source": "ACSM 2011 code 02024: calisthenics (e.g., situps, abdominal crunches), light effort",
+      "expected_hr_range": {
+        "min": 0.45,
+        "max": 0.65,
+        "note": "基于常见心率区间估算，个体差异大"
+      },
+      "intensity_adjustment": {
+        "max_up": 1.5,
+        "max_down": 1.5
+      },
+      "valid_for_mock": true
+    },
+    "situp_weighted": {
+      "name": "仰卧起坐（负重）",
+      "met_base": 3.5,
+      "category": "自重训练",
+      "source": "[估算] 介于标准仰卧起坐（2.8 MET）与抗阻训练多变式（3.5 MET，ACSM 2011 code 02054）之间",
+      "expected_hr_range": {
+        "min": 0.55,
+        "max": 0.75,
+        "note": "基于常见心率区间估算，个体差异大"
+      },
+      "intensity_adjustment": {
+        "max_up": 1.5,
+        "max_down": 1.5
+      },
+      "valid_for_mock": true
+    },
+    "dumbbell_curl": {
+      "name": "哑铃弯举（握举）",
+      "met_base": 3.0,
+      "category": "器械训练",
+      "source": "[估算] 单关节抗阻训练，强度通常低于深蹲等多关节动作；参考 ACSM 2011 code 02054（multiple exercises, 8-15 reps）3.5 MET 下调",
+      "expected_hr_range": {
+        "min": 0.50,
+        "max": 0.70,
+        "note": "基于常见心率区间估算，个体差异大"
+      },
+      "intensity_adjustment": {
+        "max_up": 1.5,
+        "max_down": 1.5
+      },
+      "valid_for_mock": true
+    },
+    "squat_standard": {
+      "name": "深蹲（标准）",
+      "met_base": 5.0,
+      "category": "自重训练",
+      "source": "ACSM 2011 code 02052: resistance (weight) training, squats, slow or explosive effort",
+      "expected_hr_range": {
+        "min": 0.55,
+        "max": 0.75,
+        "note": "基于常见心率区间估算，个体差异大"
+      },
+      "intensity_adjustment": {
+        "max_up": 1.5,
+        "max_down": 1.5
+      },
+      "valid_for_mock": true
+    },
+    "squat_jump": {
+      "name": "跳跃深蹲",
+      "met_base": 8.0,
+      "category": "自重训练",
+      "source": "[估算] ACSM 2011 code 02020: calisthenics, vigorous effort（跳跃深蹲为爆发力变式，Compendium 未单列）",
+      "expected_hr_range": {
+        "min": 0.70,
+        "max": 0.90,
+        "note": "基于常见心率区间估算，个体差异大"
+      },
+      "intensity_adjustment": {
+        "max_up": 1.5,
+        "max_down": 1.5
+      },
+      "valid_for_mock": true
+    },
+    "jumping_jack": {
+      "name": "开合跳",
+      "met_base": 8.0,
+      "category": "有氧训练",
+      "source": "ACSM 2011 code 02020: calisthenics (e.g., push ups, sit ups, pull-ups, jumping jacks), vigorous effort",
+      "expected_hr_range": {
+        "min": 0.65,
+        "max": 0.85,
+        "note": "基于常见心率区间估算，个体差异大"
+      },
+      "intensity_adjustment": {
+        "max_up": 1.5,
+        "max_down": 1.5
+      },
+      "valid_for_mock": true
+    },
+    "rope_skip": {
+      "name": "跳绳",
+      "met_base": 12.3,
+      "category": "有氧训练",
+      "source": "ACSM 2011 code 02068: rope skipping, general。注意：跳绳速度对 MET 影响显著（慢速 <100 次/分约 8-10 MET，快速 120-160 次/分可达 12+ MET）",
+      "expected_hr_range": {
+        "min": 0.75,
+        "max": 0.95,
+        "note": "基于常见心率区间估算，个体差异大"
+      },
+      "intensity_adjustment": {
+        "max_up": 1.5,
+        "max_down": 1.5
+      },
+      "valid_for_mock": true
+    }
+  },
+  "hr_correction_params": {
+    "_note": "心率修正参数为算法原型阶段的初步设定，无任何文献直接支持该具体函数形式。sensitivity=0.5, bandwidth=0.1, clamp_limit=2.0 仅为让曲线『看起来合理』的占位值，必须在 Phase 3 通过对照实验（心率带 + 代谢车或双标水）回归校准。",
+    "sensitivity": 0.5,
+    "bandwidth": 0.1,
+    "clamp_limit": 2.0
+  },
+  "equivalent_exercises": {
+    "_note": "等效运动换算系数基于 ACSM 2011 与常见强度估算，[待验证]。",
+    "jogging": {
+      "name": "慢跑",
+      "met": 7.0,
+      "unit_minutes": 1,
+      "source": "[估算] ACSM 2011 跑步/慢跑 general 约 7 MET"
+    },
+    "walking": {
+      "name": "快走",
+      "met": 4.3,
+      "unit_minutes": 1,
+      "source": "ACSM 2011: walking, 3.5 mph, brisk, firm surface"
+    },
+    "cycling": {
+      "name": "骑行（中等强度）",
+      "met": 6.8,
+      "unit_minutes": 1,
+      "source": "ACSM 2011 code 01020: bicycling, 10-11.9 mph, leisure, slow, light effort"
+    }
+  }
+}

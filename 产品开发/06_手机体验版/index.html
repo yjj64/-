@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>运动系统面板</title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="运动面板">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><rect width='180' height='180' rx='36' fill='%230f172a'/><text x='90' y='110' text-anchor='middle' font-size='64' fill='%2338bdf8'>⚡</text></svg>">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      min-height: 100vh;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .container { max-width: 480px; margin: 0 auto; padding: 20px 16px; }
+
+    /* 头部 */
+    .hero { text-align: center; padding: 30px 0 20px; }
+    .hero-icon { font-size: 56px; margin-bottom: 8px; }
+    .hero h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }
+    .hero p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+
+    /* 四个功能入口卡片 */
+    .nav-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+    .nav-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+    }
+    .nav-card:active { transform: scale(0.97); border-color: var(--accent); }
+    .nav-card .icon { font-size: 32px; display: block; margin-bottom: 8px; }
+    .nav-card .title { font-size: 15px; font-weight: 700; display: block; }
+    .nav-card .desc { font-size: 11px; color: var(--muted); margin-top: 4px; display: block; }
+
+    /* 提示区域 */
+    .tips-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .tips-card h3 { margin: 0 0 10px; font-size: 14px; color: var(--accent); }
+    .tips-card ol { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; line-height: 1.8; }
+    .tips-card li::marker { color: var(--accent); }
+
+    /* 状态条 */
+    /* 用户状态条 */
+    .user-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px 16px; margin-bottom: 14px;
+      cursor: pointer; transition: border-color 0.2s;
+    }
+    .user-bar:hover { border-color: var(--accent); }
+    .user-bar-left { display: flex; align-items: center; gap: 10px; }
+    .user-bar-avatar { font-size: 28px; }
+    .user-bar-name { font-size: 14px; font-weight: 600; }
+    .user-bar-sub { font-size: 11px; color: var(--muted); }
+    .user-bar-right { font-size: 20px; color: var(--muted); }
+
+    .status-bar {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 10px 0;
+      border-top: 1px solid var(--border);
+      margin-top: 10px;
+    }
+    .status-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--success); margin-right: 4px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 头部 -->
+    <div class="hero">
+      <div class="hero-icon">⚡</div>
+      <h1>运动系统面板</h1>
+      <p>让每一次汗水都清晰可见</p>
+    </div>
+
+    <!-- 用户状态条 -->
+    <div class="user-bar" id="userBar" onclick="window.location.href='/auth_pages.html'">
+      <div class="user-bar-left">
+        <span class="user-bar-avatar" id="userBarAvatar">👤</span>
+        <div>
+          <div class="user-bar-name" id="userBarName">点击登录</div>
+          <div class="user-bar-sub" id="userBarSub">登录后同步数据</div>
+        </div>
+      </div>
+      <div class="user-bar-right">›</div>
+    </div>
+
+    <!-- 四个核心页面 -->
+    <div class="nav-grid">
+      <a class="nav-card" href="/system_panel_prototype.html">
+        <span class="icon">📊</span>
+        <span class="title">实时面板</span>
+        <span class="desc">模拟一次完整训练</span>
+      </a>
+      <a class="nav-card" href="/history_dashboard.html">
+        <span class="icon">📈</span>
+        <span class="title">历史趋势</span>
+        <span class="desc">周/月/季数据统计</span>
+      </a>
+      <a class="nav-card" href="/achievement_panel.html">
+        <span class="icon">🏆</span>
+        <span class="title">成就系统</span>
+        <span class="desc">徽章、等级、属性</span>
+      </a>
+      <a class="nav-card" href="/auth_pages.html">
+        <span class="icon">👤</span>
+        <span class="title">账号中心</span>
+        <span class="desc">注册/登录页面</span>
+      </a>
+    </div>
+
+    <!-- 使用提示 -->
+    <div class="tips-card">
+      <h3>📱 如何像 APP 一样使用</h3>
+      <ol>
+        <li>点击上方卡片进入各功能页面</li>
+        <li>在页面内点击右上角「⋮」→「添加到主屏幕」</li>
+        <li>下次从桌面图标进入，全屏无浏览器栏</li>
+        <li>此版本为模拟演示，无需连接手环</li>
+      </ol>
+    </div>
+
+    <div class="tips-card">
+      <h3>🔗 拿到数据后怎么用</h3>
+      <ol>
+        <li>手环数据导出为 CSV/JSON</li>
+        <li>放入电脑的 <code>01_算法引擎/</code> 目录</li>
+        <li>运行 <code>calorie_engine.py</code> 传入真实心率</li>
+        <li>结果可显示在此手机页面上</li>
+      </ol>
+    </div>
+
+    <div class="status-bar">
+      <span class="status-dot"></span> Phase 1 MVP · 概念验证版 · v1.0
+    </div>
+  </div>
+
+  <script src="auth.js"></script>
+  <script>
+    // 注册 Service Worker（PWA 离线缓存）
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+
+    // 用户状态栏
+    async function updateUserBar() {
+      await Auth.init();
+      const bar = document.getElementById('userBar');
+      const avatar = document.getElementById('userBarAvatar');
+      const name = document.getElementById('userBarName');
+      const sub = document.getElementById('userBarSub');
+
+      if (Auth.currentUser) {
+        avatar.textContent = Auth.getUserAvatar();
+        name.textContent = Auth.getUserDisplayName();
+        const goalKcal = Auth.currentUser.goal ? Math.round(Auth.currentUser.goal.daily_target_kcal) : '--';
+        sub.textContent = Auth.isAdmin ? '系统管理员' : `每日目标 ${goalKcal} kcal`;
+      } else {
+        bar.onclick = function() { window.location.href = '/auth_pages.html'; };
+      }
+    }
+    updateUserBar();
+  </script>
+</body>
+</html>

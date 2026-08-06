@@ -1,0 +1,23 @@
+{
+  "name": "运动系统面板",
+  "short_name": "运动面板",
+  "description": "游戏化运动数据追踪 - 让你的每一次汗水都清晰可见",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#38bdf8",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "categories": ["health", "fitness", "sports"]
+}

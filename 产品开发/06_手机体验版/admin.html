@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>管理后台 — 运动系统面板</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --border: #334155;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        .container { max-width: 800px; margin: 0 auto; padding: 20px 16px; }
+
+        /* Header */
+        .admin-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 16px 0; border-bottom: 1px solid var(--border); margin-bottom: 20px;
+        }
+        .admin-header h1 { font-size: 20px; display: flex; align-items: center; gap: 8px; }
+        .admin-header .user-badge {
+            display: flex; align-items: center; gap: 8px;
+            font-size: 13px; color: var(--muted);
+        }
+        .admin-header .avatar { font-size: 24px; }
+
+        /* 统计卡片 */
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px; margin-bottom: 24px;
+        }
+        .stat-card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 16px; padding: 16px; text-align: center;
+        }
+        .stat-value { font-size: 28px; font-weight: 800; letter-spacing: -1px; }
+        .stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+        /* 面板 */
+        .panel {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 16px; padding: 20px; margin-bottom: 20px;
+        }
+        .panel-title {
+            font-size: 15px; font-weight: 700; margin-bottom: 16px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .panel-title .count { font-size: 12px; color: var(--muted); font-weight: 400; }
+
+        /* 标签切换 */
+        .tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+        .tab {
+            padding: 8px 16px; border-radius: 10px; font-size: 13px;
+            cursor: pointer; border: 1px solid var(--border);
+            background: transparent; color: var(--muted);
+            transition: all 0.2s;
+        }
+        .tab:hover { border-color: var(--accent); color: var(--text); }
+        .tab.active { background: rgba(56,189,248,0.15); border-color: var(--accent); color: var(--accent); }
+
+        /* 用户列表 */
+        .user-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .user-table th {
+            text-align: left; padding: 10px 8px; color: var(--muted);
+            font-weight: 500; font-size: 11px; text-transform: uppercase;
+            border-bottom: 1px solid var(--border);
+        }
+        .user-table td {
+            padding: 10px 8px; border-bottom: 1px solid rgba(51,65,85,0.5);
+        }
+        .user-table tr { cursor: pointer; transition: background 0.15s; }
+        .user-table tr:hover { background: rgba(56,189,248,0.05); }
+        .user-table .badge {
+            display: inline-block; padding: 2px 8px; border-radius: 10px;
+            font-size: 10px; font-weight: 600;
+        }
+        .badge-male { background: rgba(56,189,248,0.2); color: #38bdf8; }
+        .badge-female { background: rgba(244,114,182,0.2); color: #f472b6; }
+        .badge-admin { background: rgba(245,158,11,0.2); color: #f59e0b; }
+
+        /* 搜索 */
+        .search-bar {
+            width: 100%; padding: 10px 14px; border-radius: 10px;
+            border: 1px solid var(--border); background: rgba(0,0,0,0.3);
+            color: var(--text); font-size: 13px; outline: none;
+            margin-bottom: 12px;
+        }
+        .search-bar:focus { border-color: var(--accent); }
+
+        /* 按钮 */
+        .btn {
+            padding: 6px 14px; border-radius: 8px; border: none;
+            font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+        }
+        .btn-sm { padding: 4px 10px; font-size: 11px; }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+        .btn-outline:hover { border-color: var(--accent); }
+        .btn-danger { background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid rgba(239,68,68,0.3); }
+        .btn-danger:hover { background: rgba(239,68,68,0.3); }
+        .btn-accent { background: var(--accent); color: #0f172a; }
+
+        /* 运动类型条 */
+        .ex-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+        .ex-name { width: 80px; font-size: 12px; color: var(--muted); text-align: right; }
+        .ex-track { flex: 1; height: 8px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden; }
+        .ex-fill { height: 100%; border-radius: 4px; transition: width 0.5s; }
+        .ex-count { width: 36px; font-size: 11px; color: var(--muted); text-align: right; }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 100; padding: 20px;
+        }
+        .modal {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 20px; padding: 24px; max-width: 480px; width: 100%;
+            max-height: 80vh; overflow-y: auto;
+        }
+        .modal h3 { margin-bottom: 16px; font-size: 18px; }
+        .modal-close {
+            float: right; background: none; border: none; color: var(--muted);
+            font-size: 20px; cursor: pointer;
+        }
+
+        /* 返回 */
+        .back-link {
+            color: var(--muted); text-decoration: none; font-size: 13px;
+            display: inline-flex; align-items: center; gap: 4px;
+        }
+        .back-link:hover { color: var(--accent); }
+
+        /* Toast */
+        .toast {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            padding: 12px 24px; border-radius: 12px; font-size: 14px; font-weight: 600;
+            z-index: 999; animation: slideDown 0.3s ease;
+        }
+        .toast.success { background: #22c55e; color: #fff; }
+        .toast.error { background: #ef4444; color: #fff; }
+        @keyframes slideDown { from { transform: translateX(-50%) translateY(-100%); opacity: 0; } to { transform: translateX(-50%) translateY(0); opacity: 1; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="admin-header">
+            <h1>🛡️ 管理后台</h1>
+            <div class="user-badge">
+                <span class="avatar">🛡️</span>
+                <span id="adminName">管理员</span>
+                <button class="btn btn-outline btn-sm" onclick="handleLogout()">退出</button>
+            </div>
+        </div>
+        <a class="back-link" href="/index.html" style="margin-bottom:16px;display:inline-block;">← 返回首页</a>
+
+        <!-- 统计卡片 -->
+        <div class="stats-grid" id="statsGrid">
+            <!-- 动态填充 -->
+        </div>
+
+        <!-- 运动类型分布 -->
+        <div class="panel" id="exercisePanel">
+            <div class="panel-title">🏃 运动类型分布</div>
+            <div id="exerciseBars"></div>
+        </div>
+
+        <!-- 用户列表 -->
+        <div class="panel">
+            <div class="panel-title">
+                👥 用户管理
+                <span class="count" id="userCount"></span>
+            </div>
+            <div class="tabs">
+                <div class="tab active" onclick="filterUsers('all', this)">全部</div>
+                <div class="tab" onclick="filterUsers('mock', this)">模拟用户</div>
+                <div class="tab" onclick="filterUsers('registered', this)">已注册</div>
+                <div class="tab" onclick="filterUsers('male', this)">男性</div>
+                <div class="tab" onclick="filterUsers('female', this)">女性</div>
+            </div>
+            <input class="search-bar" type="text" id="userSearchInput" placeholder="🔍 搜索用户 ID / 年龄 / 活动水平..." oninput="renderUserTable()">
+            <div style="overflow-x:auto;">
+                <table class="user-table">
+                    <thead>
+                        <tr>
+                            <th>用户</th>
+                            <th>性别</th>
+                            <th>年龄</th>
+                            <th>身高/体重</th>
+                            <th>BMR</th>
+                            <th>活动水平</th>
+                            <th>每日目标</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="userTableBody">
+                        <tr><td colspan="8" style="text-align:center;color:var(--muted);padding:30px;">加载中...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 用户详情 Modal -->
+        <div class="modal-overlay" id="userDetailModal" style="display:none;" onclick="if(event.target===this)closeModal()">
+            <div class="modal" id="modalContent"></div>
+        </div>
+    </div>
+
+    <script src="auth.js"></script>
+    <script>
+        // ========== 权限检查 ==========
+        async function checkAdmin() {
+            await Auth.init();
+            if (!Auth.isAdmin) {
+                // 尝试恢复管理员会话失败
+                document.body.innerHTML = `
+                    <div style="display:flex;align-items:center;justify-content:center;height:100vh;flex-direction:column;gap:16px;">
+                        <div style="font-size:64px;">🔒</div>
+                        <h2>需要管理员权限</h2>
+                        <p style="color:#94a3b8;">请先通过管理员账号登录</p>
+                        <a href="/auth_pages.html" style="color:#38bdf8;">去登录</a>
+                    </div>`;
+                return false;
+            }
+            document.getElementById('adminName').textContent = Auth.getUserDisplayName();
+            return true;
+        }
+
+        // ========== Toast ==========
+        function toast(msg, type) {
+            const el = document.createElement('div');
+            el.className = 'toast ' + (type || 'success');
+            el.textContent = msg;
+            document.body.appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.3s'; }, 2000);
+            setTimeout(() => el.remove(), 2500);
+        }
+
+        // ========== 统计 ==========
+        function renderStats() {
+            const stats = Auth.getSystemStats();
+            document.getElementById('statsGrid').innerHTML = `
+                <div class="stat-card"><div class="stat-value" style="color:#38bdf8;">${stats.totalUsers}</div><div class="stat-label">总用户数</div></div>
+                <div class="stat-card"><div class="stat-value" style="color:#22c55e;">${stats.mockUsers}</div><div class="stat-label">模拟用户</div></div>
+                <div class="stat-card"><div class="stat-value" style="color:#a78bfa;">${stats.registeredUsers}</div><div class="stat-label">注册用户</div></div>
+                <div class="stat-card"><div class="stat-value" style="color:#f59e0b;">${stats.totalSessions}</div><div class="stat-label">运动记录</div></div>
+                <div class="stat-card"><div class="stat-value" style="color:#ef4444;">${(stats.totalKcal/1000).toFixed(1)}k</div><div class="stat-label">总消耗 (kcal)</div></div>
+                <div class="stat-card"><div class="stat-value" style="color:#fb923c;">${stats.totalHours}</div><div class="stat-label">总运动时长 (h)</div></div>
+            `;
+
+            // 运动类型分布
+            const exBars = document.getElementById('exerciseBars');
+            const entries = Object.entries(stats.exerciseCounts).sort((a,b) => b[1] - a[1]);
+            const maxCount = entries.length > 0 ? entries[0][1] : 1;
+            const colors = ['#ff6b6b','#4ecdc4','#ffe66d','#a8e6cf','#ff8b94','#38bdf8','#a78bfa','#fb923c'];
+            exBars.innerHTML = entries.map(([name, count], i) => `
+                <div class="ex-bar">
+                    <div class="ex-name">${name}</div>
+                    <div class="ex-track">
+                        <div class="ex-fill" style="width:${(count/maxCount*100).toFixed(0)}%;background:${colors[i%colors.length]}"></div>
+                    </div>
+                    <div class="ex-count">${count}次</div>
+                </div>
+            `).join('') || '<div style="color:var(--muted);text-align:center;">暂无数据</div>';
+        }
+
+        // ========== 用户表格 ==========
+        let currentFilter = 'all';
+
+        function filterUsers(type, tabEl) {
+            currentFilter = type;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            if (tabEl) tabEl.classList.add('active');
+            renderUserTable();
+        }
+
+        function renderUserTable() {
+            const search = (document.getElementById('userSearchInput')?.value || '').toLowerCase();
+            let users = Auth.getAllUsers();
+
+            // 过滤
+            if (currentFilter === 'mock') users = users.filter(u => !u._registered);
+            else if (currentFilter === 'registered') users = users.filter(u => u._registered);
+            else if (currentFilter === 'male') users = users.filter(u => u.gender === 'male');
+            else if (currentFilter === 'female') users = users.filter(u => u.gender === 'female');
+
+            // 搜索
+            if (search) {
+                users = users.filter(u =>
+                    u.id.toLowerCase().includes(search) ||
+                    String(u.age).includes(search) ||
+                    (u.activity_level && u.activity_level.includes(search)) ||
+                    (u.nickname && u.nickname.toLowerCase().includes(search)) ||
+                    (u.phone && u.phone.includes(search))
+                );
+            }
+
+            document.getElementById('userCount').textContent = `(${users.length})`;
+
+            const tbody = document.getElementById('userTableBody');
+            if (users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:30px;">没有匹配的用户</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = users.map(u => {
+                const genderBadge = u.gender === 'female'
+                    ? '<span class="badge badge-female">女</span>'
+                    : '<span class="badge badge-male">男</span>';
+                const goalKcal = u.goal ? Math.round(u.goal.daily_target_kcal) : '--';
+                const typeBadge = u._registered
+                    ? '<span class="badge badge-admin">已注册</span>'
+                    : '';
+                const activityMap = { sedentary:'久坐', light:'轻度', moderate:'中等', high:'高度', very_high:'极高' };
+                const activity = activityMap[u.activity_level] || u.activity_level || '--';
+                return `
+                <tr>
+                    <td>
+                        <div style="font-weight:600;">${u.nickname || '用户'}</div>
+                        <div style="font-size:10px;color:var(--muted);">${u.id.slice(0,12)}... ${typeBadge}</div>
+                    </td>
+                    <td>${genderBadge}</td>
+                    <td>${u.age || '--'}</td>
+                    <td>${u.height_cm || '--'} / ${u.weight_kg || '--'}</td>
+                    <td>${u.bmr || '--'}</td>
+                    <td>${activity}</td>
+                    <td>${goalKcal} kcal</td>
+                    <td>
+                        <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();showUserDetail('${u.id}')">详情</button>
+                        <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();confirmDelete('${u.id}')">删除</button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        // ========== 用户详情 ==========
+        function showUserDetail(userId) {
+            const user = Auth.getAllUsers().find(u => u.id === userId);
+            if (!user) return;
+            const sessions = Auth.getUserSessions(userId);
+            const totalKcal = sessions.reduce((s, r) => s + (r.total_kcal || 0), 0);
+            const totalMin = sessions.reduce((s, r) => s + (r.duration_minutes || 0), 0);
+
+            const modal = document.getElementById('modalContent');
+            modal.innerHTML = `
+                <button class="modal-close" onclick="closeModal()">✕</button>
+                <h3>${user.gender==='female'?'👩':'👨'} 用户详情</h3>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px;margin-bottom:16px;">
+                    <div><strong>ID:</strong> ${user.id}</div>
+                    <div><strong>昵称:</strong> ${user.nickname || '--'}</div>
+                    <div><strong>性别:</strong> ${user.gender==='female'?'女':'男'}</div>
+                    <div><strong>年龄:</strong> ${user.age || '--'}岁</div>
+                    <div><strong>身高:</strong> ${user.height_cm || '--'} cm</div>
+                    <div><strong>体重:</strong> ${user.weight_kg || '--'} kg</div>
+                    <div><strong>静息心率:</strong> ${user.resting_hr || '--'} bpm</div>
+                    <div><strong>活动水平:</strong> ${user.activity_level || '--'}</div>
+                    <div><strong>BMR:</strong> ${user.bmr || '--'} kcal</div>
+                    <div><strong>TDEE:</strong> ${user.tdee || '--'} kcal</div>
+                    <div><strong>每日目标:</strong> ${user.goal ? Math.round(user.goal.daily_target_kcal) : '--'} kcal</div>
+                    <div><strong>目标类型:</strong> ${user.goal?.type || '--'}</div>
+                    <div><strong>注册时间:</strong> ${user.created_at ? new Date(user.created_at).toLocaleDateString('zh-CN') : '模拟数据'}</div>
+                    <div><strong>类型:</strong> ${user._registered ? '已注册用户' : '模拟用户'}</div>
+                </div>
+                <h4 style="margin-bottom:8px;">📋 运动记录 (${sessions.length} 条)</h4>
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">
+                    <div style="background:rgba(0,0,0,0.2);border-radius:10px;padding:10px;text-align:center;">
+                        <div style="font-size:18px;font-weight:700;color:#ef4444;">${Math.round(totalKcal)}</div>
+                        <div style="font-size:10px;color:var(--muted);">总消耗 kcal</div>
+                    </div>
+                    <div style="background:rgba(0,0,0,0.2);border-radius:10px;padding:10px;text-align:center;">
+                        <div style="font-size:18px;font-weight:700;color:#38bdf8;">${totalMin}</div>
+                        <div style="font-size:10px;color:var(--muted);">总时长 min</div>
+                    </div>
+                    <div style="background:rgba(0,0,0,0.2);border-radius:10px;padding:10px;text-align:center;">
+                        <div style="font-size:18px;font-weight:700;color:#22c55e;">${sessions.length > 0 ? Math.round(totalKcal/totalMin) : 0}</div>
+                        <div style="font-size:10px;color:var(--muted);">平均 kcal/min</div>
+                    </div>
+                </div>
+                ${sessions.length > 0 ? `
+                <div style="max-height:200px;overflow-y:auto;">
+                    <table style="width:100%;font-size:11px;border-collapse:collapse;">
+                        <thead><tr style="color:var(--muted);">
+                            <th style="text-align:left;padding:4px;">运动</th>
+                            <th style="text-align:left;padding:4px;">时长</th>
+                            <th style="text-align:left;padding:4px;">热量</th>
+                            <th style="text-align:left;padding:4px;">平均HR</th>
+                        </tr></thead>
+                        <tbody>
+                        ${sessions.slice(0, 20).map(s => `
+                            <tr style="border-top:1px solid rgba(51,65,85,0.3);">
+                                <td style="padding:4px;">${s.exercise_name || '--'}</td>
+                                <td style="padding:4px;">${s.duration_minutes}min</td>
+                                <td style="padding:4px;">${Math.round(s.total_kcal)}kcal</td>
+                                <td style="padding:4px;">${s.avg_hr || '--'}</td>
+                            </tr>
+                        `).join('')}
+                        </tbody>
+                    </table>
+                </div>` : '<div style="color:var(--muted);text-align:center;padding:20px;">暂无运动记录</div>'}
+            `;
+            document.getElementById('userDetailModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('userDetailModal').style.display = 'none';
+        }
+
+        // ========== 删除用户 ==========
+        function confirmDelete(userId) {
+            const user = Auth.getAllUsers().find(u => u.id === userId);
+            if (!user) return;
+            const label = user.nickname || user.id.slice(0, 12);
+            if (confirm(`确定要删除用户「${label}」及其所有运动数据吗？此操作不可恢复！`)) {
+                const ok = Auth.deleteUser(userId);
+                if (ok) {
+                    toast('用户已删除');
+                    renderUserTable();
+                    renderStats();
+                } else {
+                    toast('删除失败', 'error');
+                }
+            }
+        }
+
+        // ========== 登出 ==========
+        function handleLogout() {
+            Auth.logout();
+            window.location.href = '/auth_pages.html';
+        }
+
+        // ========== 初始化 ==========
+        async function init() {
+            const ok = await checkAdmin();
+            if (!ok) return;
+            renderStats();
+            renderUserTable();
+        }
+
+        init();
+    </script>
+</body>
+</html>

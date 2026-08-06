@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>账号中心 — 运动系统面板</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+        .auth-container { width: 100%; max-width: 420px; margin: 0 auto; }
+
+        .auth-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 24px;
+            padding: 28px 24px;
+            border: 1px solid rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .auth-header { text-align: center; margin-bottom: 24px; }
+        .auth-header h1 { font-size: 24px; background: linear-gradient(90deg, #00d4ff, #7b2cbf); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .auth-header p { font-size: 13px; color: #888; margin-top: 6px; }
+
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 12px; color: #aaa; margin-bottom: 6px; }
+        .form-group input, .form-group select {
+            width: 100%; padding: 13px 16px;
+            border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);
+            background: rgba(0,0,0,0.3); color: #fff; font-size: 14px;
+            outline: none; transition: border-color 0.3s;
+        }
+        .form-group input:focus, .form-group select:focus { border-color: #00d4ff; }
+        .form-group input::placeholder { color: #555; }
+        .form-group select option { background: #1a1a2e; color: #fff; }
+        .form-row { display: flex; gap: 10px; }
+        .form-row .form-group { flex: 1; }
+
+        .btn {
+            width: 100%; padding: 14px; border-radius: 12px; border: none;
+            font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.3s;
+            margin-top: 8px;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary {
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf); color: #fff;
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,212,255,0.3); }
+        .btn-secondary {
+            background: rgba(255,255,255,0.1); color: #fff; margin-top: 10px;
+        }
+        .btn-secondary:hover { background: rgba(255,255,255,0.2); }
+        .btn-danger {
+            background: rgba(239,68,68,0.2); color: #ef4444;
+            border: 1px solid rgba(239,68,68,0.3); margin-top: 10px;
+        }
+
+        .auth-footer {
+            text-align: center; margin-top: 20px;
+            font-size: 12px; color: #888;
+        }
+        .auth-footer a { color: #00d4ff; text-decoration: none; cursor: pointer; }
+        .auth-footer a:hover { text-decoration: underline; }
+
+        .divider {
+            display: flex; align-items: center; gap: 12px;
+            margin: 20px 0; color: #666; font-size: 12px;
+        }
+        .divider::before, .divider::after {
+            content: ''; flex: 1; height: 1px; background: rgba(255,255,255,0.1);
+        }
+
+        .page { display: none; }
+        .page.active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .back-link {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 13px; color: #888; margin-bottom: 16px; cursor: pointer; background: none; border: none;
+        }
+        .back-link:hover { color: #00d4ff; }
+
+        /* Toast */
+        .toast {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            padding: 12px 24px; border-radius: 12px; font-size: 14px; font-weight: 600;
+            z-index: 999; animation: slideDown 0.3s ease;
+            white-space: nowrap;
+        }
+        .toast.success { background: #22c55e; color: #fff; }
+        .toast.error { background: #ef4444; color: #fff; }
+        @keyframes slideDown { from { transform: translateX(-50%) translateY(-100%); opacity: 0; } to { transform: translateX(-50%) translateY(0); opacity: 1; } }
+
+        /* 快速登录用户列表 */
+        .quick-login-list {
+            max-height: 280px; overflow-y: auto; margin-top: 12px;
+        }
+        .quick-login-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 12px; border-radius: 12px;
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+            margin-bottom: 8px; cursor: pointer; transition: all 0.2s;
+        }
+        .quick-login-item:hover { background: rgba(0,212,255,0.1); border-color: rgba(0,212,255,0.3); }
+        .quick-login-item:active { transform: scale(0.98); }
+        .quick-login-avatar { font-size: 28px; width: 40px; text-align: center; }
+        .quick-login-info { flex: 1; }
+        .quick-login-name { font-size: 14px; font-weight: 600; }
+        .quick-login-meta { font-size: 11px; color: #888; margin-top: 2px; }
+        .quick-login-goal { font-size: 11px; color: #22c55e; }
+
+        /* 用户信息卡片 */
+        .profile-card {
+            text-align: center;
+        }
+        .profile-avatar {
+            font-size: 56px; margin-bottom: 8px;
+        }
+        .profile-name { font-size: 20px; font-weight: 700; }
+        .profile-role { font-size: 12px; color: var(--accent, #00d4ff); margin-top: 4px; }
+
+        .info-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+            margin-top: 16px;
+        }
+        .info-item {
+            background: rgba(0,0,0,0.2); border-radius: 12px; padding: 12px;
+            text-align: center;
+        }
+        .info-label { font-size: 11px; color: #888; }
+        .info-value { font-size: 16px; font-weight: 700; margin-top: 4px; }
+
+        .nav-links {
+            margin-top: 16px; display: flex; flex-direction: column; gap: 8px;
+        }
+        .nav-link {
+            display: flex; align-items: center; gap: 10px;
+            padding: 14px; border-radius: 12px;
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+            color: #fff; text-decoration: none; font-size: 14px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .nav-link:hover { background: rgba(255,255,255,0.1); }
+        .nav-link .nav-icon { font-size: 20px; }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+
+        <!-- ========== 登录页 ========== -->
+        <div id="page-login" class="page active">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <h1>⚡ 运动系统面板</h1>
+                    <p>登录你的健身账号</p>
+                </div>
+
+                <!-- 手机号登录 -->
+                <div class="form-group">
+                    <label>手机号</label>
+                    <input type="tel" id="loginPhone" placeholder="请输入手机号">
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <input type="password" id="loginPassword" placeholder="请输入密码">
+                </div>
+                <button class="btn btn-primary" onclick="handleLogin()">登录</button>
+
+                <div class="auth-footer">
+                    还没有账号？<a onclick="showPage('page-register')">立即注册</a>
+                    &nbsp;|&nbsp;
+                    <a onclick="showPage('page-admin-login')">管理员入口</a>
+                </div>
+
+                <div class="divider">或 快速体验（选择模拟用户）</div>
+
+                <div style="margin-bottom:8px;">
+                    <input type="text" id="userSearch" placeholder="🔍 搜索用户 (ID/性别/年龄)..." style="width:100%;padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:rgba(0,0,0,0.3);color:#fff;font-size:13px;outline:none;" oninput="renderQuickLoginList()">
+                </div>
+                <div class="quick-login-list" id="quickLoginList">
+                    <div style="text-align:center;color:#555;padding:20px;">加载中...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== 注册页 ========== -->
+        <div id="page-register" class="page">
+            <div class="auth-card">
+                <button class="back-link" onclick="showPage('page-login')">← 返回登录</button>
+                <div class="auth-header">
+                    <h1>🚀 创建账号</h1>
+                    <p>开启你的健身系统之旅</p>
+                </div>
+                <div class="form-group">
+                    <label>昵称</label>
+                    <input type="text" id="regNickname" placeholder="给自己取个响亮的健身名">
+                </div>
+                <div class="form-group">
+                    <label>手机号</label>
+                    <input type="tel" id="regPhone" placeholder="请输入手机号">
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <input type="password" id="regPassword" placeholder="6-20位字母数字组合">
+                </div>
+                <div class="form-group">
+                    <label>确认密码</label>
+                    <input type="password" id="regPassword2" placeholder="再次输入密码">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>性别</label>
+                        <select id="regGender">
+                            <option value="male">男</option>
+                            <option value="female">女</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>年龄</label>
+                        <input type="number" id="regAge" placeholder="25" min="10" max="100">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>身高 (cm)</label>
+                        <input type="number" id="regHeight" placeholder="170" min="100" max="250">
+                    </div>
+                    <div class="form-group">
+                        <label>体重 (kg)</label>
+                        <input type="number" id="regWeight" placeholder="65" min="30" max="200">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>活动水平</label>
+                    <select id="regActivity">
+                        <option value="sedentary">久坐不动</option>
+                        <option value="light">轻度活动</option>
+                        <option value="moderate" selected>中等活跃</option>
+                        <option value="high">高度活跃</option>
+                        <option value="very_high">极高活跃</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" onclick="handleRegister()">注册并登录</button>
+                <div class="auth-footer">
+                    注册即表示同意 <a>用户协议</a> 和 <a>隐私政策</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== 管理员登录页 ========== -->
+        <div id="page-admin-login" class="page">
+            <div class="auth-card">
+                <button class="back-link" onclick="showPage('page-login')">← 返回登录</button>
+                <div class="auth-header">
+                    <h1>🛡️ 管理员登录</h1>
+                    <p>系统管理与数据监控</p>
+                </div>
+                <div class="form-group">
+                    <label>管理员账号</label>
+                    <input type="text" id="adminUsername" placeholder="请输入管理员账号">
+                </div>
+                <div class="form-group">
+                    <label>管理员密码</label>
+                    <input type="password" id="adminPassword" placeholder="请输入管理员密码">
+                </div>
+                <button class="btn btn-primary" onclick="handleAdminLogin()">管理员登录</button>
+                <div class="auth-footer" style="margin-top:16px;">
+                    <a onclick="fillAdminDemo()" style="font-size:11px;color:#888;">💡 点击自动填入演示账号 (admin / admin123)</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== 已登录 - 个人中心 ========== -->
+        <div id="page-profile" class="page">
+            <div class="auth-card">
+                <div class="profile-card">
+                    <div class="profile-avatar" id="profileAvatar">👤</div>
+                    <div class="profile-name" id="profileName">--</div>
+                    <div class="profile-role" id="profileRole"></div>
+                </div>
+
+                <div class="info-grid" id="profileInfo">
+                    <!-- 动态填充 -->
+                </div>
+
+                <div class="nav-links">
+                    <a class="nav-link" href="/index.html">
+                        <span class="nav-icon">🏠</span> 返回首页
+                    </a>
+                    <a class="nav-link" href="/system_panel_prototype.html">
+                        <span class="nav-icon">📊</span> 实时运动面板
+                    </a>
+                    <a class="nav-link" href="/history_dashboard.html">
+                        <span class="nav-icon">📈</span> 历史趋势
+                    </a>
+                    <a class="nav-link" href="/achievement_panel.html">
+                        <span class="nav-icon">🏆</span> 成就系统
+                    </a>
+                    <a class="nav-link" href="/admin.html" id="adminEntryLink" style="display:none;">
+                        <span class="nav-icon">🛡️</span> 管理后台
+                    </a>
+                    <div class="nav-link" onclick="handleLogout()" style="color:#ef4444;">
+                        <span class="nav-icon">🚪</span> 退出登录
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="auth.js"></script>
+    <script>
+        // ========== 页面切换 ==========
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            const target = document.getElementById(pageId);
+            if (target) target.classList.add('active');
+
+            // 切换页面时的特殊处理
+            if (pageId === 'page-login') renderQuickLoginList();
+            if (pageId === 'page-profile') renderProfile();
+        }
+
+        // ========== Toast ==========
+        function toast(msg, type) {
+            const el = document.createElement('div');
+            el.className = 'toast ' + (type || 'success');
+            el.textContent = msg;
+            document.body.appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.3s'; }, 2000);
+            setTimeout(() => el.remove(), 2500);
+        }
+
+        // ========== 快速登录列表 ==========
+        function renderQuickLoginList() {
+            const container = document.getElementById('quickLoginList');
+            if (!container) return;
+            const searchTerm = (document.getElementById('userSearch')?.value || '').toLowerCase();
+            let users = Auth.users || [];
+            if (searchTerm) {
+                users = users.filter(u =>
+                    u.id.toLowerCase().includes(searchTerm) ||
+                    (u.gender && u.gender.includes(searchTerm)) ||
+                    (u.age && String(u.age).includes(searchTerm)) ||
+                    (u.activity_level && u.activity_level.includes(searchTerm))
+                );
+            }
+            const display = users.slice(0, 30); // 最多展示 30 个
+
+            if (display.length === 0) {
+                container.innerHTML = '<div style="text-align:center;color:#555;padding:20px;">没有匹配的用户</div>';
+                return;
+            }
+
+            container.innerHTML = display.map(u => {
+                const avatar = u.gender === 'female' ? '👩' : '👨';
+                const goalKcal = u.goal ? Math.round(u.goal.daily_target_kcal) : '--';
+                return `
+                <div class="quick-login-item" onclick="quickLogin('${u.id}')">
+                    <div class="quick-login-avatar">${avatar}</div>
+                    <div class="quick-login-info">
+                        <div class="quick-login-name">${u.gender==='female'?'女':'男'} · ${u.age}岁 · ${u.height_cm}cm · ${u.weight_kg}kg</div>
+                        <div class="quick-login-meta">📱 ${u.phone||'--'} · 密码: 123456 · ${activityLabel(u.activity_level)} · BMR: ${u.bmr}</div>
+                    </div>
+                    <div class="quick-login-goal">目标 ${goalKcal} kcal/天</div>
+                </div>`;
+            }).join('');
+        }
+
+        function activityLabel(level) {
+            const map = { sedentary: '久坐', light: '轻度', moderate: '中等', high: '高度', very_high: '极高' };
+            return map[level] || level || '--';
+        }
+
+        async function quickLogin(userId) {
+            const result = Auth.loginAsMockUser(userId);
+            if (result.success) {
+                toast('登录成功！欢迎 ' + (Auth.getUserDisplayName() || '用户'));
+                showPage('page-profile');
+            } else {
+                toast(result.error || '登录失败', 'error');
+            }
+        }
+
+        // ========== 手机号登录 ==========
+        function handleLogin() {
+            const phone = document.getElementById('loginPhone').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+            if (!phone) { toast('请输入手机号', 'error'); return; }
+            if (!password) { toast('请输入密码', 'error'); return; }
+
+            const result = Auth.loginByPhone(phone, password);
+            if (result.success) {
+                toast('登录成功！');
+                showPage('page-profile');
+            } else {
+                toast(result.error || '登录失败', 'error');
+            }
+        }
+
+        // ========== 注册 ==========
+        function handleRegister() {
+            const nickname = document.getElementById('regNickname').value.trim();
+            const phone = document.getElementById('regPhone').value.trim();
+            const password = document.getElementById('regPassword').value;
+            const password2 = document.getElementById('regPassword2').value;
+            const gender = document.getElementById('regGender').value;
+            const age = document.getElementById('regAge').value;
+            const height = document.getElementById('regHeight').value;
+            const weight = document.getElementById('regWeight').value;
+            const activity = document.getElementById('regActivity').value;
+
+            if (!phone) { toast('请输入手机号', 'error'); return; }
+            if (!password || password.length < 4) { toast('密码至少4位', 'error'); return; }
+            if (password !== password2) { toast('两次密码不一致', 'error'); return; }
+
+            const result = Auth.register({
+                nickname: nickname || '健身达人',
+                phone, password, gender, age, height_cm: height, weight_kg: weight,
+                activity_level: activity,
+                resting_hr: 70,
+            });
+
+            if (result.success) {
+                toast('注册成功！');
+                showPage('page-profile');
+            } else {
+                toast(result.error || '注册失败', 'error');
+            }
+        }
+
+        // ========== 管理员登录 ==========
+        function handleAdminLogin() {
+            const username = document.getElementById('adminUsername').value.trim();
+            const password = document.getElementById('adminPassword').value.trim();
+            if (!username || !password) { toast('请输入管理员账号和密码', 'error'); return; }
+
+            const result = Auth.loginAsAdmin(username, password);
+            if (result.success) {
+                toast('管理员登录成功！');
+                setTimeout(() => { window.location.href = '/admin.html'; }, 500);
+            } else {
+                toast(result.error || '登录失败', 'error');
+            }
+        }
+
+        function fillAdminDemo() {
+            document.getElementById('adminUsername').value = 'admin';
+            document.getElementById('adminPassword').value = 'admin123';
+            toast('已填入演示账号');
+        }
+
+        // ========== 个人中心 ==========
+        function renderProfile() {
+            const user = Auth.currentUser;
+            if (!user) { showPage('page-login'); return; }
+
+            document.getElementById('profileAvatar').textContent = Auth.getUserAvatar();
+            document.getElementById('profileName').textContent = Auth.getUserDisplayName();
+
+            const isAdmin = Auth.isAdmin;
+            document.getElementById('profileRole').textContent = isAdmin ? '系统管理员' : '健身爱好者';
+            document.getElementById('adminEntryLink').style.display = isAdmin ? 'flex' : 'none';
+
+            const infoGrid = document.getElementById('profileInfo');
+            if (isAdmin) {
+                const stats = Auth.getSystemStats();
+                infoGrid.innerHTML = `
+                    <div class="info-item"><div class="info-label">系统用户</div><div class="info-value">${stats.totalUsers}</div></div>
+                    <div class="info-item"><div class="info-label">运动记录</div><div class="info-value">${stats.totalSessions}</div></div>
+                    <div class="info-item"><div class="info-label">总消耗</div><div class="info-value">${(stats.totalKcal/1000).toFixed(1)}k</div></div>
+                    <div class="info-item"><div class="info-label">总时长</div><div class="info-value">${stats.totalHours}h</div></div>
+                `;
+            } else {
+                const goalKcal = user.goal ? Math.round(user.goal.daily_target_kcal) : '--';
+                infoGrid.innerHTML = `
+                    <div class="info-item"><div class="info-label">性别</div><div class="info-value">${user.gender==='female'?'女':'男'}</div></div>
+                    <div class="info-item"><div class="info-label">年龄</div><div class="info-value">${user.age || '--'}岁</div></div>
+                    <div class="info-item"><div class="info-label">身高</div><div class="info-value">${user.height_cm || '--'}cm</div></div>
+                    <div class="info-item"><div class="info-label">体重</div><div class="info-value">${user.weight_kg || '--'}kg</div></div>
+                    <div class="info-item"><div class="info-label">BMR</div><div class="info-value">${user.bmr || '--'}kcal</div></div>
+                    <div class="info-item"><div class="info-label">每日目标</div><div class="info-value">${goalKcal}kcal</div></div>
+                `;
+            }
+        }
+
+        // ========== 登出 ==========
+        function handleLogout() {
+            Auth.logout();
+            toast('已退出登录');
+            showPage('page-login');
+        }
+
+        // ========== 回车键登录 ==========
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                const loginPage = document.getElementById('page-login');
+                const adminPage = document.getElementById('page-admin-login');
+                if (loginPage.classList.contains('active')) handleLogin();
+                if (adminPage.classList.contains('active')) handleAdminLogin();
+            }
+        });
+
+        // ========== 初始化 ==========
+        async function init() {
+            const state = await Auth.init();
+            renderQuickLoginList();
+
+            if (state.isLoggedIn) {
+                showPage('page-profile');
+            } else {
+                showPage('page-login');
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>

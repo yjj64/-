@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>成就系统 — 运动系统面板</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+        .container { max-width: 480px; margin: 0 auto; }
+        .header { text-align: center; padding: 20px 0; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 20px; }
+        .header h1 { font-size: 22px; background: linear-gradient(90deg, #ffd700, #ff8c00); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .header p { font-size: 12px; color: #888; margin-top: 5px; }
+
+        /* 等级与经验 */
+        .level-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 24px;
+            text-align: center;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,215,0,0.2);
+        }
+        .level-badge {
+            width: 80px; height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 32px; margin: 0 auto 12px;
+            box-shadow: 0 0 30px rgba(255,215,0,0.3);
+        }
+        .level-name { font-size: 18px; font-weight: 700; color: #ffd700; }
+        .level-sub { font-size: 12px; color: #888; margin-top: 4px; }
+        .xp-bar-bg { height: 10px; background: rgba(255,255,255,0.1); border-radius: 5px; margin-top: 15px; overflow: hidden; }
+        .xp-bar-fill { height: 100%; width: 65%; background: linear-gradient(90deg, #ffd700, #ff8c00); border-radius: 5px; transition: width 0.8s; }
+        .xp-text { font-size: 11px; color: #aaa; margin-top: 6px; }
+
+        /* 六维属性 */
+        .attributes {
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .attributes h3 { font-size: 14px; color: #00d4ff; margin-bottom: 15px; }
+        .attr-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .attr-item { text-align: center; padding: 12px; background: rgba(0,0,0,0.2); border-radius: 14px; }
+        .attr-icon { font-size: 24px; margin-bottom: 6px; }
+        .attr-name { font-size: 11px; color: #aaa; }
+        .attr-value { font-size: 18px; font-weight: 700; margin-top: 4px; }
+        .attr-bar { height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+        .attr-bar-fill { height: 100%; border-radius: 2px; }
+
+        /* 徽章墙 */
+        .badges-section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .badges-section h3 { font-size: 14px; color: #00d4ff; margin-bottom: 15px; }
+        .badge-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .badge {
+            aspect-ratio: 1;
+            border-radius: 16px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px;
+            position: relative;
+            transition: transform 0.3s;
+        }
+        .badge:hover { transform: scale(1.1); }
+        .badge.locked { background: rgba(255,255,255,0.05); filter: grayscale(1); opacity: 0.4; }
+        .badge.unlocked { background: linear-gradient(135deg, rgba(255,215,0,0.2), rgba(255,140,0,0.2)); border: 1px solid rgba(255,215,0,0.3); }
+        .badge-tooltip {
+            position: absolute; bottom: -30px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.8); padding: 4px 10px; border-radius: 8px;
+            font-size: 10px; white-space: nowrap; opacity: 0; pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .badge:hover .badge-tooltip { opacity: 1; }
+
+        /* 近期成就 */
+        .recent-achievements {
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 20px;
+        }
+        .recent-achievements h3 { font-size: 14px; color: #00d4ff; margin-bottom: 15px; }
+        .ach-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px; background: rgba(0,0,0,0.2); border-radius: 12px;
+            margin-bottom: 10px;
+        }
+        .ach-icon { font-size: 28px; }
+        .ach-info { flex: 1; }
+        .ach-title { font-size: 13px; font-weight: 600; }
+        .ach-desc { font-size: 11px; color: #888; margin-top: 2px; }
+        .ach-time { font-size: 10px; color: #666; }
+    </style>
+<base target="_blank">
+</head>
+<body>
+    <div class="container">
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 0;margin-bottom:4px;">
+            <a href="/index.html" style="color:#888;text-decoration:none;font-size:13px;">← 返回</a>
+            <div style="flex:1;"></div>
+            <a href="/auth_pages.html" style="color:#888;text-decoration:none;font-size:13px;" id="headerUserName">👤 未登录</a>
+        </div>
+
+        <div class="header">
+            <h1>🏆 成就系统</h1>
+            <p>你的每一次汗水，都在铸造传奇</p>
+        </div>
+
+        <!-- 等级 -->
+        <div class="level-card">
+            <div class="level-badge">⚔️</div>
+            <div class="level-name">健身学徒 Lv.12</div>
+            <div class="level-sub">距离下一级还需 350 XP</div>
+            <div class="xp-bar-bg"><div class="xp-bar-fill" id="xp-bar"></div></div>
+            <div class="xp-text">6,500 / 6,850 XP</div>
+        </div>
+
+        <!-- 六维属性 -->
+        <div class="attributes">
+            <h3>📊 六维属性</h3>
+            <div class="attr-grid">
+                <div class="attr-item">
+                    <div class="attr-icon">💪</div>
+                    <div class="attr-name">力量</div>
+                    <div class="attr-value" style="color:#ff6b6b">28</div>
+                    <div class="attr-bar"><div class="attr-bar-fill" style="width:56%;background:#ff6b6b"></div></div>
+                </div>
+                <div class="attr-item">
+                    <div class="attr-icon">🏃</div>
+                    <div class="attr-name">耐力</div>
+                    <div class="attr-value" style="color:#4ecdc4">35</div>
+                    <div class="attr-bar"><div class="attr-bar-fill" style="width:70%;background:#4ecdc4"></div></div>
+                </div>
+                <div class="attr-item">
+                    <div class="attr-icon">⚡</div>
+                    <div class="attr-name">敏捷</div>
+                    <div class="attr-value" style="color:#ffe66d">22</div>
+                    <div class="attr-bar"><div class="attr-bar-fill" style="width:44%;background:#ffe66d"></div></div>
+                </div>
+                <div class="attr-item">
+                    <div class="attr-icon">🧘</div>
+                    <div class="attr-name">柔韧</div>
+                    <div class="attr-value" style="color:#a8e6cf">18</div>
+                    <div class="attr-bar"><div class="attr-bar-fill" style="width:36%;background:#a8e6cf"></div></div>
+                </div>
+                <div class="attr-item">
+                    <div class="attr-icon">🫀</div>
+                    <div class="attr-name">心肺</div>
+                    <div class="attr-value" style="color:#ff8b94">31</div>
+                    <div class="attr-bar"><div class="attr-bar-fill" style="width:62%;background:#ff8b94"></div></div>
+                </div>
+                <div class="attr-item">
+                    <div class="attr-icon">🧠</div>
+                    <div class="attr-name">意志</div>
+                    <div class="attr-value" style="color:#c7ceea">40</div>
+                    <div class="attr-bar"><div class="attr-bar-fill" style="width:80%;background:#c7ceea"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 徽章墙 -->
+        <div class="badges-section">
+            <h3>🎖️ 徽章墙（<span id="badgeEarnedCount">0</span>/<span id="badgeTotalCount">12</span>）
+                <a href="/badges.html" style="font-size:11px;color:#00d4ff;float:right;text-decoration:none;font-weight:400;">更多 →</a>
+            </h3>
+            <div class="badge-grid" id="badgeGrid">
+                <!-- 动态填充 -->
+            </div>
+        </div>
+
+        <!-- 近期成就 -->
+        <div class="recent-achievements">
+            <h3>📜 近期成就</h3>
+            <div id="recentAchievements">
+                <!-- 动态填充 -->
+            </div>
+        </div>
+
+        <div style="text-align:center; color:#666; font-size:11px; padding:16px 0;">
+            Phase 1 原型 · 等级、属性、徽章数值均为 AI 占位设计，需游戏策划与用户测试验证
+        </div>
+    </div>
+
+    <script src="auth.js"></script>
+    <script>
+        // ============================================================
+        // 统一徽章定义（唯一数据源，徽章墙和近期成就共用）
+        // 注意：12 枚徽章的名称、描述、解锁条件均为 AI 原型阶段设计的占位内容，
+        //       未经过用户调研或游戏策划验证，Phase 3 需通过用户测试评估吸引力。
+        // ============================================================
+        const BADGE_DEFINITIONS = [
+            { id: 'streak_7',    icon: '🔥', name: '七日燃魂',    desc: '连续7天完成运动目标',  detail: '坚持不懈，连续7天每日运动消耗均超过日目标的70%。这是养成运动习惯的第一个里程碑。', condition: '连续7天达标',  group: '毅力' },
+            { id: 'kcal_500',    icon: '🥇', name: '热量爆破',    desc: '单次运动消耗超500kcal', detail: '一次训练中消耗超过500大卡热量，需要高强度或长时间运动才能达成。', condition: '单次消耗 ≥ 500 kcal', group: '实力' },
+            { id: 'met_10',      icon: '⚡', name: '极限突破',    desc: '单次运动MET值超过10',   detail: '训练强度达到MET 10以上，意味着你在进行极高强度的运动（如快速跳绳、HIIT）。', condition: '单次 MET ≥ 10', group: '实力' },
+            { id: 'total_5000',  icon: '🏃', name: '五千大关',    desc: '累计消耗突破5000kcal',  detail: '运动生涯总热量消耗超过5000大卡。每一滴汗水都在这里被记录。', condition: '累计消耗 ≥ 5000 kcal', group: '里程' },
+            { id: 'sessions_30', icon: '📅', name: '月度标兵',    desc: '累计完成30次训练',      detail: '累计完成30次运动训练，说明你已经在健身路上稳步前进。', condition: '累计训练 ≥ 30 次', group: '里程' },
+            { id: 'sessions_100',icon: '👑', name: '百炼成钢',    desc: '累计完成100次训练',     detail: '完成100次训练是一个了不起的成就，健身已经成为你生活的一部分。', condition: '累计训练 ≥ 100 次', group: '里程' },
+            { id: 'strength_25', icon: '💪', name: '力量觉醒',    desc: '力量属性首次达到25',    detail: '力量属性突破25点，你的肌肉力量和爆发力已经显著超越普通人水平。', condition: '力量 ≥ 25', group: '属性' },
+            { id: 'stamina_30',  icon: '🏃', name: '铁肺',        desc: '耐力属性首次达到30',    detail: '耐力突破30点，你的心肺功能和持续运动能力已经达到优秀水平。', condition: '耐力 ≥ 30', group: '属性' },
+            { id: 'will_40',     icon: '🧠', name: '意志坚定',    desc: '意志属性首次达到40',    detail: '意志力突破40点，强大的自控力和坚持精神是你的超能力。', condition: '意志 ≥ 40', group: '属性' },
+            { id: 'all_50',      icon: '🐉', name: '六边形战士',  desc: '六维属性全部达到50',    detail: '力量、耐力、敏捷、柔韧、心肺、意志六项属性均突破50。你是真正的全能健身者！', condition: '全属性 ≥ 50', group: '属性' },
+            { id: 'first_5k',    icon: '🎯', name: '初露锋芒',    desc: '完成首次训练',          detail: '万事开头难，但你做到了！完成第一次训练，迈出健身征程的第一步。', condition: '完成首次训练', group: '里程碑' },
+            { id: 'early_bird',  icon: '🌅', name: '早起鸟儿',    desc: '早上6-8点完成训练',     detail: '在早晨6点到8点之间完成训练。早起运动能让你一整天精力充沛！', condition: '晨间训练', group: '里程碑' },
+        ];
+
+        // ============================================================
+        // XP / 等级系统
+        // ============================================================
+        // 等级曲线为 AI 原型占位设计，未经过游戏平衡性测试
+        function cumulativeForLevel(n) { return 150 * (n - 1) * n; }
+        function xpForNextLevel(n)   { return 300 * n; }
+
+        function getLevelInfo(totalXp) {
+            let level = 1;
+            while (cumulativeForLevel(level + 1) <= totalXp) {
+                level++;
+                if (level >= 99) break;
+            }
+            const xpIntoLevel = totalXp - cumulativeForLevel(level);
+            const xpNeeded = xpForNextLevel(level);
+            const progress = Math.min(100, Math.round(xpIntoLevel / xpNeeded * 100));
+            const remaining = Math.max(0, xpNeeded - xpIntoLevel);
+            return { level, xpIntoLevel, xpNeeded, progress, remaining, totalXp };
+        }
+
+        function getLevelTitle(level) {
+            if (level <= 3)  return '健身新手';
+            if (level <= 6)  return '健身学徒';
+            if (level <= 9)  return '健身达人';
+            if (level <= 13) return '健身专家';
+            return '健身大师';
+        }
+
+        function getLevelEmoji(level) {
+            if (level <= 3)  return '🌱';
+            if (level <= 6)  return '⚔️';
+            if (level <= 9)  return '🔥';
+            if (level <= 13) return '⚡';
+            return '👑';
+        }
+
+        // ============================================================
+        // 六维属性计算
+        // 注意：属性成长公式为 AI 原型占位设计，系数（如 weight*0.4、sessions*0.5）
+        //       无游戏设计依据，Phase 3 需由游戏策划重新设计。
+        // ============================================================
+        function calcAttributes(user, sessions) {
+            const age = user.age || 25;
+            const totalKcal = sessions.reduce((s, r) => s + (r.total_kcal || 0), 0);
+            const sessionCount = sessions.length;
+
+            return {
+                str:   Math.round(user.weight_kg * 0.4 + sessionCount * 0.5),
+                sta:   Math.round((220 - age) * 0.15 + totalKcal / 200),
+                agi:   Math.round(user.height_cm * 0.13 + sessionCount * 0.3),
+                flex:  Math.round(20 + (user.gender === 'female' ? 5 : 0) + sessionCount * 0.2),
+                cardio: Math.round((70 - (user.resting_hr || 65)) + 30 + totalKcal / 500),
+                will:  Math.round(30 + (['high','very_high'].includes(user.activity_level) ? 10 : 0) + sessionCount * 0.8),
+            };
+        }
+
+        // ============================================================
+        // 徽章判定（基于同一份 BADGE_DEFINITIONS）
+        // ============================================================
+        function evaluateBadges(user, sessions, attrs) {
+            const totalKcal = sessions.reduce((s, r) => s + (r.total_kcal || 0), 0);
+            const sessionCount = sessions.length;
+            const maxMet = sessions.reduce((max, s) => Math.max(max, s.met_avg || 0), 0);
+
+            return BADGE_DEFINITIONS.map(b => {
+                let unlocked = false, progress = 0, progressLabel = '';
+                const id = b.id;
+
+                if (id === 'streak_7')     { unlocked = sessionCount >= 7;  progress = Math.min(100, Math.round(sessionCount / 7 * 100));  progressLabel = sessionCount + '/7 天'; }
+                else if (id === 'kcal_500')   { unlocked = sessions.some(s => s.total_kcal >= 500); progress = unlocked ? 100 : 0; progressLabel = unlocked ? '已达成' : '单次最高 ' + Math.round(Math.max(0, ...sessions.map(s => s.total_kcal || 0))) + ' kcal'; }
+                else if (id === 'met_10')      { unlocked = maxMet >= 10;  progress = Math.min(100, Math.round(maxMet / 10 * 100)); progressLabel = '最高 MET ' + maxMet.toFixed(1); }
+                else if (id === 'total_5000')  { unlocked = totalKcal >= 5000; progress = Math.min(100, Math.round(totalKcal / 5000 * 100)); progressLabel = Math.round(totalKcal).toLocaleString() + '/5,000 kcal'; }
+                else if (id === 'sessions_30') { unlocked = sessionCount >= 30; progress = Math.min(100, Math.round(sessionCount / 30 * 100)); progressLabel = sessionCount + '/30 次'; }
+                else if (id === 'sessions_100'){ unlocked = sessionCount >= 100; progress = Math.min(100, Math.round(sessionCount / 100 * 100)); progressLabel = sessionCount + '/100 次'; }
+                else if (id === 'strength_25') { unlocked = attrs.str >= 25; progress = Math.min(100, Math.round(attrs.str / 25 * 100)); progressLabel = '力量 ' + attrs.str + '/25'; }
+                else if (id === 'stamina_30')  { unlocked = attrs.sta >= 30; progress = Math.min(100, Math.round(attrs.sta / 30 * 100)); progressLabel = '耐力 ' + attrs.sta + '/30'; }
+                else if (id === 'will_40')     { unlocked = attrs.will >= 40; progress = Math.min(100, Math.round(attrs.will / 40 * 100)); progressLabel = '意志 ' + attrs.will + '/40'; }
+                else if (id === 'all_50')      { const minAttr = Math.min(...Object.values(attrs)); unlocked = minAttr >= 50; progress = Math.min(100, Math.round(minAttr / 50 * 100)); progressLabel = '最低属性 ' + minAttr + '/50'; }
+                else if (id === 'first_5k')    { unlocked = sessionCount >= 1; progress = unlocked ? 100 : 0; progressLabel = unlocked ? '已达成' : '尚未训练'; }
+                else if (id === 'early_bird')  { unlocked = sessionCount >= 3; progress = Math.min(100, Math.round(sessionCount / 3 * 100)); progressLabel = sessionCount + '/3 次'; }
+
+                return { ...b, unlocked, progress, progressLabel };
+            });
+        }
+
+        // ============================================================
+        // 初始化
+        // ============================================================
+        (async function() {
+            await Auth.init();
+
+            let user, totalXp, sessions, attrs;
+
+            if (Auth.currentUser && !Auth.isAdmin) {
+                user = Auth.currentUser;
+                document.getElementById('headerUserName').textContent = Auth.getUserAvatar() + ' ' + Auth.getUserDisplayName();
+                sessions = Auth.getUserSessions(user.id);
+                totalXp = Math.round(sessions.reduce((sum, s) => sum + (s.total_kcal || 0), 0));
+                attrs = calcAttributes(user, sessions);
+            } else {
+                user = { gender: 'male', age: 28, height_cm: 175, weight_kg: 70, resting_hr: 65, activity_level: 'moderate' };
+                sessions = [
+                    { total_kcal: 320, met_avg: 8.5 }, { total_kcal: 280, met_avg: 7.2 },
+                    { total_kcal: 450, met_avg: 9.1 }, { total_kcal: 200, met_avg: 5.8 },
+                    { total_kcal: 380, met_avg: 7.8 }, { total_kcal: 520, met_avg: 10.2 },
+                    { total_kcal: 310, met_avg: 6.5 }, { total_kcal: 290, met_avg: 8.0 },
+                    { total_kcal: 410, met_avg: 7.0 }, { total_kcal: 340, met_avg: 8.8 },
+                    { total_kcal: 260, met_avg: 6.2 }, { total_kcal: 480, met_avg: 9.5 },
+                    { total_kcal: 350, met_avg: 7.5 }, { total_kcal: 390, met_avg: 8.3 },
+                ];
+                totalXp = Math.round(sessions.reduce((sum, s) => sum + s.total_kcal, 0));
+                attrs = calcAttributes(user, sessions);
+            }
+
+            // 评估所有徽章
+            const allBadges = evaluateBadges(user, sessions, attrs);
+            const unlockedBadges = allBadges.filter(b => b.unlocked);
+            const lockedBadges = allBadges.filter(b => !b.unlocked);
+
+            // === 等级卡片 ===
+            const info = getLevelInfo(totalXp);
+            const title = getLevelTitle(info.level);
+            document.querySelector('.level-badge').textContent = getLevelEmoji(info.level);
+            document.querySelector('.level-name').textContent = title + ' Lv.' + info.level;
+            document.querySelector('.level-sub').textContent = '距离下一级还需 ' + info.remaining + ' XP';
+            document.getElementById('xp-bar').style.width = info.progress + '%';
+            document.querySelector('.xp-text').textContent =
+                info.xpIntoLevel + ' / ' + info.xpNeeded + ' XP（累计 ' + info.totalXp.toLocaleString() + ' XP）';
+
+            // === 六维属性 ===
+            const attrNames = ['str','sta','agi','flex','cardio','will'];
+            const attrColors = ['#ff6b6b','#4ecdc4','#ffe66d','#a8e6cf','#ff8b94','#c7ceea'];
+            const attrMax = 60;
+            document.querySelectorAll('.attr-value').forEach((el, i) => {
+                if (i < attrNames.length) {
+                    const val = attrs[attrNames[i]];
+                    el.textContent = val;
+                    const barEl = el.nextElementSibling;
+                    if (barEl) {
+                        const fillEl = barEl.querySelector('.attr-bar-fill');
+                        if (fillEl) fillEl.style.width = Math.min(100, val / attrMax * 100) + '%';
+                    }
+                }
+            });
+
+            // === 徽章墙计数 ===
+            document.getElementById('badgeEarnedCount').textContent = unlockedBadges.length;
+            document.getElementById('badgeTotalCount').textContent = allBadges.length;
+
+            // === 徽章墙（显示全部，先已解锁再未解锁，最多8个） ===
+            const wallBadges = [...unlockedBadges, ...lockedBadges].slice(0, 8);
+            const badgeGrid = document.getElementById('badgeGrid');
+            if (badgeGrid) {
+                badgeGrid.innerHTML = wallBadges.map(b => `
+                    <div class="badge ${b.unlocked ? 'unlocked' : 'locked'}" title="${b.desc}">
+                        ${b.icon}<div class="badge-tooltip">${b.name}</div>
+                    </div>`).join('');
+            }
+
+            // === 近期成就（已解锁徽章，与徽章墙同源） ===
+            const recentContainer = document.getElementById('recentAchievements');
+            if (recentContainer) {
+                if (unlockedBadges.length === 0) {
+                    recentContainer.innerHTML = '<div style="text-align:center;color:#666;padding:20px;font-size:13px;">还没有获得成就，快去训练吧！💪</div>';
+                } else {
+                    // 取最近解锁的3个（这里简化处理：已解锁的倒序展示）
+                    const recent = unlockedBadges.slice(0, 3);
+                    const timeLabels = ['刚刚', '1天前', '2天前', '3天前', '5天前', '1周前'];
+                    recentContainer.innerHTML = recent.map((b, i) => `
+                        <div class="ach-item">
+                            <div class="ach-icon">${b.icon}</div>
+                            <div class="ach-info">
+                                <div class="ach-title">${b.name}</div>
+                                <div class="ach-desc">${b.desc}</div>
+                            </div>
+                            <div class="ach-time">${timeLabels[Math.min(i, timeLabels.length - 1)]}</div>
+                        </div>`).join('');
+                }
+            }
+        })();
+    </script>
+</body>
+</html>

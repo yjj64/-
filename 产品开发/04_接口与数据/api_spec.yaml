@@ -1,0 +1,345 @@
+openapi: 3.0.3
+info:
+  title: 运动系统面板 API
+  description: |
+    运动系统面板 Phase 1 MVP 前后端接口契约。
+    所有数值参数均为 [待验证]，后续可能根据真实数据校准结果调整。
+  version: 1.0.0
+
+servers:
+  - url: https://api.example.com/v1
+    description: 生产环境
+  - url: http://localhost:8000/v1
+    description: 本地开发
+
+paths:
+  /users:
+    post:
+      summary: 创建用户档案
+      tags: [用户]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserProfileInput'
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+
+  /users/{userId}:
+    get:
+      summary: 获取用户档案
+      tags: [用户]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+
+  /users/{userId}/goals:
+    post:
+      summary: 设定运动目标
+      tags: [目标]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoalInput'
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Goal'
+
+  /exercises:
+    get:
+      summary: 获取运动类型列表与 MET 基准
+      tags: [运动]
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  exercises:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Exercise'
+
+  /sessions:
+    post:
+      summary: 创建运动会话
+      tags: [运动会话]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionInput'
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+
+  /sessions/{sessionId}/samples:
+    post:
+      summary: 批量上传心率/加速度样本
+      tags: [运动会话]
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SamplesBatch'
+      responses:
+        '200':
+          description: 上传成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionSummary'
+
+  /users/{userId}/dashboard:
+    get:
+      summary: 获取系统面板实时数据
+      tags: [面板]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+
+components:
+  schemas:
+    UserProfileInput:
+      type: object
+      required: [gender, age, height_cm, weight_kg]
+      properties:
+        gender:
+          type: string
+          enum: [male, female]
+        age:
+          type: integer
+          minimum: 10
+          maximum: 100
+        height_cm:
+          type: number
+        weight_kg:
+          type: number
+        resting_hr:
+          type: integer
+        activity_level:
+          type: string
+          enum: [sedentary, light, moderate, high, very_high]
+
+    UserProfile:
+      allOf:
+        - $ref: '#/components/schemas/UserProfileInput'
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            bmr:
+              type: number
+            tdee:
+              type: number
+            created_at:
+              type: string
+              format: date-time
+
+    GoalInput:
+      type: object
+      required: [goal_type, target_value, period_days]
+      properties:
+        goal_type:
+          type: string
+          enum: [fat_loss, muscle_gain, maintenance]
+        target_value:
+          type: number
+          description: 减脂/增肌目标量（kg）或维持周期天数
+        period_days:
+          type: integer
+        daily_surplus:
+          type: integer
+          description: 增肌期每日盈余，仅增肌时有效
+
+    Goal:
+      allOf:
+        - $ref: '#/components/schemas/GoalInput'
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            user_id:
+              type: string
+              format: uuid
+            total_target_kcal:
+              type: number
+            daily_target_kcal:
+              type: number
+            status:
+              type: string
+              enum: [active, completed, abandoned]
+
+    Exercise:
+      type: object
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        met_base:
+          type: number
+        category:
+          type: string
+        expected_hr_range:
+          type: object
+          properties:
+            min: { type: number }
+            max: { type: number }
+
+    SessionInput:
+      type: object
+      required: [user_id, exercise_key]
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        exercise_key:
+          type: string
+        source_device:
+          type: string
+
+    Session:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        exercise_key:
+          type: string
+        started_at:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [active, completed]
+
+    SamplePoint:
+      type: object
+      required: [recorded_at]
+      properties:
+        recorded_at:
+          type: string
+          format: date-time
+        hr:
+          type: integer
+        accel_x:
+          type: number
+        accel_y:
+          type: number
+        accel_z:
+          type: number
+
+    SamplesBatch:
+      type: object
+      required: [samples]
+      properties:
+        samples:
+          type: array
+          items:
+            $ref: '#/components/schemas/SamplePoint'
+
+    SessionSummary:
+      type: object
+      properties:
+        session_id:
+          type: string
+        duration_minutes:
+          type: integer
+        total_kcal:
+          type: number
+        avg_hr:
+          type: integer
+        max_hr:
+          type: integer
+        min_hr:
+          type: integer
+        intensity_level:
+          type: string
+        form_score:
+          type: integer
+          nullable: true
+          description: 动作标准度评分（0-100），Phase 2 需加速度传感器后实现；Phase 1 前端已移除该字段，接口保留但可空
+        equivalent_jogging_min:
+          type: number
+
+    Dashboard:
+      type: object
+      properties:
+        user_id:
+          type: string
+        today_kcal:
+          type: number
+        today_target_kcal:
+          type: number
+        completion_pct:
+          type: number
+        current_session:
+          $ref: '#/components/schemas/SessionSummary'
+        attributes:
+          type: object
+          properties:
+            strength: { type: number }
+            stamina: { type: number }
+            agility: { type: number }

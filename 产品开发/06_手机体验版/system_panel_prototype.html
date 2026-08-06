@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>运动系统面板 · 实时训练</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.6;
+    }
+    .container { max-width: 480px; margin: 0 auto; padding: 16px; }
+    header { text-align: center; margin-bottom: 12px; }
+    header h1 { margin: 0; font-size: 22px; }
+    header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card-title { font-size: 14px; color: var(--muted); margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+
+    /* 进度条 */
+    .progress-wrap { display: flex; align-items: center; gap: 12px; }
+    .progress-bar { flex: 1; height: 18px; background: #334155; border-radius: 9px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), #818cf8); border-radius: 9px; transition: width 0.5s ease; }
+    .progress-text { font-size: 15px; font-weight: 700; min-width: 44px; text-align: right; }
+
+    /* 大数字 */
+    .big-number { font-size: 38px; font-weight: 800; letter-spacing: -1px; }
+    .big-label { font-size: 13px; color: var(--muted); }
+    .inline-stats { display: flex; justify-content: space-between; gap: 10px; }
+    .stat { text-align: center; flex: 1; }
+
+    /* 强度灯 */
+    .intensity { display: flex; gap: 8px; }
+    .light { flex: 1; height: 10px; border-radius: 5px; background: #334155; transition: background 0.3s; }
+    .light.active-low { background: var(--success); }
+    .light.active-mid { background: var(--warning); }
+    .light.active-high { background: var(--danger); }
+    .light.active-extreme { background: #7f1d1d; box-shadow: 0 0 8px var(--danger); }
+
+    /* 运动选择器 */
+    .exercise-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .exercise-option {
+      padding: 12px 10px; border-radius: 12px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      cursor: pointer; text-align: center;
+      transition: all 0.2s; font-size: 13px;
+    }
+    .exercise-option:hover { border-color: rgba(56,189,248,0.3); background: rgba(56,189,248,0.05); }
+    .exercise-option.selected {
+      border-color: var(--accent); background: rgba(56,189,248,0.12);
+      box-shadow: 0 0 12px rgba(56,189,248,0.15);
+    }
+    .exercise-option .ex-icon { font-size: 24px; display: block; margin-bottom: 4px; }
+    .exercise-option .ex-name { font-weight: 600; }
+    .exercise-option .ex-met { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .exercise-option:disabled { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
+
+    .ex-more-link {
+      text-align: center; font-size: 11px; color: var(--muted);
+      margin-top: 6px; cursor: pointer;
+    }
+    .ex-more-link:hover { color: var(--accent); }
+
+    /* 按钮 */
+    .controls { display: flex; gap: 10px; margin-top: 16px; }
+    button {
+      flex: 1; padding: 12px; border: none; border-radius: 10px;
+      background: var(--accent); color: #0f172a; font-weight: 700; cursor: pointer;
+      transition: all 0.15s;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    button.secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    button.pause-btn { background: var(--warning); color: #0f172a; }
+    button.end-btn { background: transparent; border: 1px solid var(--danger); color: var(--danger); }
+    button.resume-btn { background: var(--success); color: #fff; }
+
+    /* 训练记录列表 */
+    .session-list { max-height: 200px; overflow-y: auto; }
+    .session-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px; border-radius: 10px;
+      background: rgba(0,0,0,0.2); margin-bottom: 6px;
+      font-size: 13px;
+    }
+    .session-icon { font-size: 22px; }
+    .session-info { flex: 1; }
+    .session-name { font-weight: 600; }
+    .session-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .session-kcal { font-weight: 700; color: var(--accent); font-size: 15px; }
+
+    /* 目标达成动画 */
+    @keyframes celebrate { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+    .goal-reached { animation: celebrate 0.6s ease 3; }
+    .goal-banner {
+      text-align: center; padding: 16px; border-radius: 14px;
+      background: linear-gradient(135deg, rgba(34,197,94,0.15), rgba(56,189,248,0.1));
+      border: 1px solid rgba(34,197,94,0.3); margin-top: 10px;
+      display: none;
+    }
+
+    .log { font-size: 12px; color: var(--muted); margin-top: 10px; min-height: 20px; }
+
+    .badge {
+      display: inline-block; padding: 3px 10px; border-radius: 12px;
+      font-size: 12px; font-weight: 600;
+      background: rgba(56,189,248,0.15); color: var(--accent);
+    }
+
+    /* 训练反馈卡 */
+    .feedback-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 10px;
+      background: rgba(0,0,0,0.2); margin-bottom: 6px;
+      font-size: 13px;
+    }
+    .feedback-icon { font-size: 20px; }
+
+    /* 属性成长 */
+    .attributes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .attr { background: #0f172a; border-radius: 12px; padding: 12px; text-align: center; border: 1px solid var(--border); }
+    .attr-name { font-size: 12px; color: var(--muted); }
+    .attr-value { font-size: 20px; font-weight: 800; margin-top: 4px; }
+    .attr-gain { font-size: 11px; color: var(--success); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>运动系统面板</h1>
+      <p>让每一次汗水都清晰可见</p>
+    </header>
+
+    <!-- 用户状态条 -->
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;margin-bottom:4px;">
+      <a href="/index.html" style="color:var(--muted);text-decoration:none;font-size:13px;">← 返回</a>
+      <div style="flex:1;"></div>
+      <a href="/auth_pages.html" style="color:var(--muted);text-decoration:none;font-size:13px;" id="headerUserName">👤 未登录</a>
+    </div>
+
+    <!-- 今日目标 -->
+    <div class="card">
+      <div class="card-title">🎯 今日目标进度</div>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="todayProgress"></div></div>
+        <div class="progress-text" id="todayPct">0%</div>
+      </div>
+      <div style="margin-top:8px; font-size:13px; color:var(--muted);">
+        已消耗 <span id="todayKcal" style="color:var(--text); font-weight:700;">0</span> /
+        目标 <span id="todayTarget">385</span> kcal
+        <span id="goalFeedback" style="font-size:11px;display:block;margin-top:2px;"></span>
+      </div>
+    </div>
+
+    <!-- 选择运动类型 -->
+    <div class="card" id="exerciseSelector">
+      <div class="card-title">🏃 选择训练项目</div>
+      <div class="exercise-grid" id="exerciseGrid">
+        <!-- 动态填充 -->
+      </div>
+      <div class="ex-more-link" onclick="toggleAllExercises()" id="exMoreLink">
+        展开全部 12 项运动 ▼
+      </div>
+    </div>
+
+    <!-- 实时数据 -->
+    <div class="card">
+      <div class="card-title" id="currentExLabel">🔥 等待开始训练</div>
+      <div class="big-number"><span id="liveKcal">0.0</span> <span style="font-size:18px; color:var(--muted);">kcal</span></div>
+      <div class="big-label">本次累计消耗</div>
+
+      <div class="inline-stats" style="margin-top:14px;">
+        <div class="stat">
+          <div style="font-size:22px; font-weight:700;" id="liveHr">--</div>
+          <div style="font-size:12px; color:var(--muted);">心率 bpm</div>
+        </div>
+        <div class="stat">
+          <div style="font-size:22px; font-weight:700;" id="liveZone">--</div>
+          <div style="font-size:12px; color:var(--muted);">心率区间</div>
+        </div>
+        <div class="stat">
+          <div style="font-size:22px; font-weight:700;" id="liveMet">--</div>
+          <div style="font-size:12px; color:var(--muted);">实时 MET</div>
+        </div>
+      </div>
+
+      <div class="card-title" style="margin-top:14px;">📊 强度指示</div>
+      <div class="intensity">
+        <div class="light" id="l1"></div>
+        <div class="light" id="l2"></div>
+        <div class="light" id="l3"></div>
+        <div class="light" id="l4"></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:4px;">
+        <span>低</span><span>中</span><span>高</span><span>极高</span>
+      </div>
+
+      <!-- 等效换算 -->
+      <div class="inline-stats" style="margin-top:14px;">
+        <div class="stat">
+          <div style="font-size:16px; font-weight:700;" id="equivJog">--</div>
+          <div style="font-size:12px; color:var(--muted);">≈ 慢跑分钟</div>
+        </div>
+        <div class="stat">
+          <div style="font-size:16px; font-weight:700;" id="avgHrDisplay">--</div>
+          <div style="font-size:12px; color:var(--muted);">平均心率</div>
+        </div>
+      </div>
+
+      <div class="log" id="statusLog">选择训练项目后点击「开始训练」</div>
+      <div class="controls" id="btnControls">
+        <button id="btnStart" onclick="handleStart()">开始训练</button>
+      </div>
+    </div>
+
+    <!-- 目标达成 -->
+    <div class="goal-banner" id="goalBanner">
+      <div style="font-size:36px;">🎉</div>
+      <div style="font-size:18px;font-weight:700;color:#22c55e;margin-top:4px;">今日目标达成！</div>
+      <div style="font-size:13px;color:var(--muted);">太棒了！你已完成今日运动目标，可以休息或继续超额消耗</div>
+    </div>
+
+    <!-- 训练效果反馈 -->
+    <div class="card" id="feedbackCard" style="display:none;">
+      <div class="card-title">📋 训练效果反馈</div>
+      <div id="feedbackContent"></div>
+    </div>
+
+    <!-- 本次训练记录 -->
+    <div class="card" id="sessionHistoryCard" style="display:none;">
+      <div class="card-title">📝 本次训练记录（<span id="sessionCount">0</span>组）</div>
+      <div class="session-list" id="sessionList"></div>
+      <div style="text-align:right;margin-top:8px;font-size:13px;color:var(--muted);">
+        累计消耗：<span id="sessionTotalKcal" style="color:var(--accent);font-weight:700;">0</span> kcal
+        &nbsp;|&nbsp; 总时长：<span id="sessionTotalMin" style="color:var(--text);font-weight:700;">0</span> 分钟
+      </div>
+    </div>
+
+    <!-- 属性成长 -->
+    <div class="card">
+      <div class="card-title">📈 属性成长</div>
+      <div class="attributes">
+        <div class="attr">
+          <div class="attr-name">💪 力量</div>
+          <div class="attr-value" id="attrStr">12</div>
+          <div class="attr-gain" id="gainStr">+0</div>
+        </div>
+        <div class="attr">
+          <div class="attr-name">🏃 耐力</div>
+          <div class="attr-value" id="attrSta">15</div>
+          <div class="attr-gain" id="gainSta">+0</div>
+        </div>
+        <div class="attr">
+          <div class="attr-name">⚡ 敏捷</div>
+          <div class="attr-value" id="attrAgi">10</div>
+          <div class="attr-gain" id="gainAgi">+0</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="text-align:center; color:var(--muted); font-size:11px; padding-bottom:20px;">
+      本页面为 Phase 1 可交互原型 · 所有计算参数均为 [待验证] · 心率数据为模拟
+    </div>
+  </div>
+
+  <script src="auth.js"></script>
+  <script>
+    // ============================================================
+    // MET 运动数据库（与 calorie_engine.py / met_database.json 一致）
+    // 来源：优先采用 ACSM 2011 Compendium of Physical Activities；
+    //       Compendium 未收录的动作采用相近类别合理估算，详见 met_database.json。
+    // ============================================================
+    const ALL_EXERCISES = [
+      { key: 'rope_skip',        name: '跳绳',        icon: '🪢', met: 12.3, hrMin: 0.75, hrMax: 0.95, cat: '有氧' },
+      { key: 'jumping_jack',     name: '开合跳',      icon: '⭐', met: 8.0,  hrMin: 0.65, hrMax: 0.85, cat: '有氧' },
+      { key: 'squat_jump',       name: '跳跃深蹲',    icon: '🐸', met: 8.0,  hrMin: 0.70, hrMax: 0.90, cat: '有氧' },
+      { key: 'squat_standard',   name: '深蹲（标准）', icon: '🪑', met: 5.0,  hrMin: 0.55, hrMax: 0.75, cat: '力量' },
+      { key: 'pushup_standard',  name: '俯卧撑（标准）', icon: '💪', met: 3.8,  hrMin: 0.50, hrMax: 0.70, cat: '力量' },
+      { key: 'pushup_clap',      name: '俯卧撑（击掌）', icon: '👏', met: 8.0,  hrMin: 0.65, hrMax: 0.85, cat: '力量' },
+      { key: 'situp_standard',   name: '仰卧起坐',    icon: '🔄', met: 2.8,  hrMin: 0.45, hrMax: 0.65, cat: '力量' },
+      { key: 'situp_weighted',   name: '仰卧起坐（负重）', icon: '🏋️', met: 3.5, hrMin: 0.55, hrMax: 0.75, cat: '力量' },
+      { key: 'dumbbell_curl',    name: '哑铃弯举',    icon: '🏋️', met: 3.0,  hrMin: 0.50, hrMax: 0.70, cat: '力量' },
+      { key: 'jogging',          name: '慢跑',        icon: '🏃', met: 7.0,  hrMin: 0.60, hrMax: 0.80, cat: '有氧' },
+      { key: 'brisk_walk',       name: '快走',        icon: '🚶', met: 4.3,  hrMin: 0.45, hrMax: 0.60, cat: '有氧' },
+      { key: 'cycling_moderate', name: '骑行（中等）', icon: '🚴', met: 6.8,  hrMin: 0.55, hrMax: 0.75, cat: '有氧' },
+    ];
+
+    // 默认展示的热门运动（前 4 个），其余折叠
+    const POPULAR_KEYS = ['rope_skip', 'jumping_jack', 'squat_jump', 'pushup_standard'];
+    let showAllExercises = false;
+
+    // ============================================================
+    // 用户 Profile
+    // ============================================================
+    let profile = {
+      gender: 'male', age: 28, height: 175, weight: 70,
+      restingHr: 65, activity: 'moderate', todayTarget: 385,
+      attrs: { str: 12, sta: 15, agi: 10 }
+    };
+
+    function loadUserProfile() {
+      if (Auth.currentUser && !Auth.isAdmin) {
+        const u = Auth.currentUser;
+        const bmrVal = u.bmr || Math.round(10 * u.weight_kg + 6.25 * u.height_cm - 5 * u.age + (u.gender === 'male' ? 5 : -161));
+        const targetKcal = u.goal ? Math.round(u.goal.daily_target_kcal) : Math.round(bmrVal * 1.55 * 0.25);
+        profile = {
+          gender: u.gender || 'male',
+          age: u.age || 28,
+          height: u.height_cm || 175,
+          weight: u.weight_kg || 70,
+          restingHr: u.resting_hr || 65,
+          activity: u.activity_level || 'moderate',
+          todayTarget: targetKcal,
+          attrs: { str: 12, sta: 15, agi: 10 }
+        };
+        document.getElementById('todayTarget').textContent = profile.todayTarget;
+        updateTodayDisplay();
+      }
+    }
+
+    // ============================================================
+    // 核心计算（与 calorie_engine.py 一致）
+    // ============================================================
+    function maxHr(age) { return 220 - age; }
+
+    function hrZone(pct) {
+      if (pct < 0.5) return '静息';
+      if (pct < 0.6) return '燃脂';
+      if (pct < 0.75) return '有氧';
+      if (pct < 0.85) return '无氧';
+      return '极限';
+    }
+
+    function zoneDescription(zone) {
+      const map = {
+        '静息': '热身阶段，主要消耗糖原',
+        '燃脂': '最佳燃脂区间，脂肪供能占比最高',
+        '有氧': '心肺耐力训练，有氧能力提升',
+        '无氧': '高强度训练，乳酸堆积，力量增长',
+        '极限': '极限强度，注意安全，接近最大心率',
+      };
+      return map[zone] || '';
+    }
+
+    function adjustedMet(ex, hr) {
+      const expectedMid = (ex.hrMin + ex.hrMax) / 2;
+      const hrPct = hr / maxHr(profile.age);
+      const delta = hrPct - expectedMid;
+      const adj = Math.max(-2.0, Math.min(2.0, delta / 0.1 * 0.5));
+      return { met: Math.max(1.0, ex.met + adj), hrPct, zone: hrZone(hrPct) };
+    }
+
+    function kcalPerMinute(ex, hr) {
+      return adjustedMet(ex, hr).met * 3.5 * profile.weight / 200;
+    }
+
+    // ============================================================
+    // 根据选择的运动生成模拟心率曲线
+    // 注意：本函数使用正弦波+随机噪声合成曲线，仅用于 Phase 1 原型演示，
+    //       不代表真实心率生理变化规律。真实心率受疲劳、呼吸、情绪、
+    //       设备精度等多因素影响，无法通过简单参数模拟。
+    // ============================================================
+    function generateHrCurve(ex, durationMin) {
+      const max = maxHr(profile.age);
+      const resting = profile.restingHr || 65;
+      const midHr = Math.round(max * (ex.hrMin + ex.hrMax) / 2);
+      const peakHr = Math.round(max * ex.hrMax);
+
+      const samples = [];
+      const warmup = Math.min(3, Math.floor(durationMin * 0.2));
+      const cooldown = Math.min(2, Math.floor(durationMin * 0.15));
+      const main = durationMin - warmup - cooldown;
+
+      // 热身阶段：从静息心率逐步升至目标区间
+      for (let i = 0; i < warmup; i++) {
+        const progress = (i + 1) / warmup;
+        const hr = Math.round(resting + (midHr - resting) * progress + (Math.random() - 0.5) * 6);
+        samples.push(Math.max(resting, Math.min(peakHr + 10, hr)));
+      }
+
+      // 主体阶段：在目标区间内波动
+      for (let i = 0; i < main; i++) {
+        const wave = Math.sin(i / 3) * 8; // 小幅波动模拟自然心率变化
+        const hr = Math.round(midHr + wave + (Math.random() - 0.5) * 6);
+        samples.push(Math.max(resting, Math.min(peakHr + 10, hr)));
+      }
+
+      // 冷却阶段：逐步回落
+      for (let i = 0; i < cooldown; i++) {
+        const progress = (i + 1) / cooldown;
+        const lastMain = samples[samples.length - 1 - cooldown + i] || midHr;
+        const hr = Math.round(lastMain - (lastMain - resting) * progress * 0.6 + (Math.random() - 0.5) * 4);
+        samples.push(Math.max(resting, Math.min(peakHr + 5, hr)));
+      }
+
+      return samples;
+    }
+
+    // ============================================================
+    // 训练状态机
+    // ============================================================
+    const STATE = { IDLE: 'idle', RUNNING: 'running', PAUSED: 'paused' };
+    let trainState = STATE.IDLE;
+    let timer = null;
+    let index = 0;
+    let totalKcal = 0;          // 当前组累计热量
+    let selectedExercise = ALL_EXERCISES[0];
+    let hrSamples = [];
+    let hrHistory = [];
+    let sessionHistory = [];    // 已完成的所有训练组
+    let goalReached = false;
+
+    // 今日基础消耗 = 所有已完成组的累计
+    function getTodayKcalBase() {
+      return sessionHistory.reduce((sum, s) => sum + s.totalKcal, 0);
+    }
+
+    // ============================================================
+    // 按钮渲染
+    // ============================================================
+    function renderButtons() {
+      const ctrl = document.getElementById('btnControls');
+      if (trainState === STATE.IDLE) {
+        ctrl.innerHTML = '<button id="btnStart" onclick="handleStart()">开始训练</button>';
+      } else if (trainState === STATE.RUNNING) {
+        ctrl.innerHTML = `
+          <button class="pause-btn" onclick="handlePause()">⏸ 暂停</button>
+          <button class="end-btn" onclick="handleEnd()">⏹ 结束训练</button>`;
+      } else if (trainState === STATE.PAUSED) {
+        ctrl.innerHTML = `
+          <button class="resume-btn" onclick="handleResume()">▶ 继续</button>
+          <button class="end-btn" onclick="handleEnd()">⏹ 结束训练</button>`;
+      }
+    }
+
+    // ============================================================
+    // 运动选择器
+    // ============================================================
+    function renderExerciseGrid() {
+      const grid = document.getElementById('exerciseGrid');
+      const exercises = showAllExercises ? ALL_EXERCISES : ALL_EXERCISES.filter(e => POPULAR_KEYS.includes(e.key));
+      const disabled = trainState !== STATE.IDLE;
+
+      grid.innerHTML = exercises.map(ex => {
+        const sel = selectedExercise && selectedExercise.key === ex.key ? ' selected' : '';
+        return `
+          <div class="exercise-option${sel}" onclick="selectExercise('${ex.key}')" id="ex-${ex.key}" ${disabled ? 'disabled' : ''}>
+            <span class="ex-icon">${ex.icon}</span>
+            <span class="ex-name">${ex.name}</span>
+            <span class="ex-met">MET ${ex.met} · ${ex.cat}</span>
+          </div>`;
+      }).join('');
+
+      document.getElementById('exMoreLink').textContent = showAllExercises ? '收起 ▲' : '展开全部 12 项运动 ▼';
+    }
+
+    function toggleAllExercises() {
+      showAllExercises = !showAllExercises;
+      renderExerciseGrid();
+    }
+
+    function selectExercise(key) {
+      if (trainState !== STATE.IDLE) return;
+      selectedExercise = ALL_EXERCISES.find(e => e.key === key) || ALL_EXERCISES[0];
+      renderExerciseGrid();
+      updateExerciseLabel();
+      document.getElementById('statusLog').textContent =
+        `已选择「${selectedExercise.name}」· MET ${selectedExercise.met} · 点击「开始训练」`;
+    }
+
+    function updateExerciseLabel() {
+      const ex = selectedExercise;
+      if (trainState === STATE.RUNNING) {
+        document.getElementById('currentExLabel').textContent = '🔥 ' + ex.name + ' · 训练中';
+      } else if (trainState === STATE.PAUSED) {
+        document.getElementById('currentExLabel').textContent = '⏸ ' + ex.name + ' · 已暂停';
+      } else {
+        document.getElementById('currentExLabel').textContent = '🔥 ' + ex.name;
+      }
+    }
+
+    // ============================================================
+    // 训练过程
+    // ============================================================
+    function updateUI() {
+      const ex = selectedExercise;
+      const hr = hrSamples[index];
+      hrHistory.push(hr);
+
+      const metInfo = adjustedMet(ex, hr);
+      const kcal = kcalPerMinute(ex, hr);
+      totalKcal += kcal;
+      const todayTotal = getTodayKcalBase() + totalKcal;
+      const pct = Math.min(100, (todayTotal / profile.todayTarget) * 100).toFixed(1);
+
+      document.getElementById('liveKcal').textContent = totalKcal.toFixed(1);
+      document.getElementById('liveHr').textContent = hr;
+      document.getElementById('liveZone').textContent = metInfo.zone;
+      document.getElementById('liveMet').textContent = metInfo.met.toFixed(2);
+      document.getElementById('todayKcal').textContent = Math.round(todayTotal);
+      document.getElementById('todayPct').textContent = pct + '%';
+      document.getElementById('todayProgress').style.width = pct + '%';
+
+      const avgHr = Math.round(hrHistory.reduce((a, b) => a + b, 0) / hrHistory.length);
+      document.getElementById('avgHrDisplay').textContent = avgHr + ' bpm';
+
+      // 强度灯
+      [1, 2, 3, 4].forEach(i => document.getElementById('l' + i).className = 'light');
+      const zonePct = metInfo.hrPct;
+      if (zonePct >= 0.85) document.getElementById('l4').classList.add('active-extreme');
+      else if (zonePct >= 0.70) document.getElementById('l3').classList.add('active-high');
+      else if (zonePct >= 0.55) document.getElementById('l2').classList.add('active-mid');
+      else document.getElementById('l1').classList.add('active-low');
+
+      const jogMet = 7.0;
+      const equivMin = (totalKcal * 200) / (jogMet * 3.5 * profile.weight);
+      document.getElementById('equivJog').textContent = equivMin.toFixed(1) + ' min';
+
+      // 目标反馈
+      const remainingKcal = Math.max(0, profile.todayTarget - todayTotal);
+      const remainingPct = Math.round((todayTotal / profile.todayTarget) * 100);
+      let goalMsg = '';
+      if (remainingPct >= 100) {
+        goalMsg = '🎉 今日目标已完成！超额消耗中...';
+        if (!goalReached) { goalReached = true; showGoalBanner(); }
+      } else if (remainingPct >= 70) goalMsg = `🔥 还差 ${Math.round(remainingKcal)} kcal，快完成了！`;
+      else if (remainingPct >= 40) goalMsg = `💪 已完成 ${remainingPct}%，继续保持节奏`;
+      else goalMsg = `🏁 刚刚开始，目标还很远，坚持住`;
+      document.getElementById('goalFeedback').textContent = goalMsg;
+
+      document.getElementById('statusLog').textContent =
+        `${ex.name} 第 ${index + 1}/${hrSamples.length} 分钟 · 心率 ${hr} bpm · ${metInfo.zone}区间`;
+
+      // 属性成长
+      if ((index + 1) % 3 === 0) {
+        if (ex.cat === '力量') {
+          profile.attrs.str += 0.3;
+          document.getElementById('attrStr').textContent = profile.attrs.str.toFixed(1);
+          document.getElementById('gainStr').textContent = '+' + (profile.attrs.str - 12).toFixed(1);
+        }
+        profile.attrs.sta += 0.2;
+        profile.attrs.agi += 0.1;
+        document.getElementById('attrSta').textContent = profile.attrs.sta.toFixed(1);
+        document.getElementById('attrAgi').textContent = profile.attrs.agi.toFixed(1);
+        document.getElementById('gainSta').textContent = '+' + (profile.attrs.sta - 15).toFixed(1);
+        document.getElementById('gainAgi').textContent = '+' + (profile.attrs.agi - 10).toFixed(1);
+      }
+
+      index++;
+      if (index >= hrSamples.length) {
+        handleEnd(); // 自动结束
+      }
+    }
+
+    // ============================================================
+    // 控制动作
+    // ============================================================
+    function handleStart() {
+      if (!selectedExercise) {
+        document.getElementById('statusLog').textContent = '⚠️ 请先选择训练项目';
+        return;
+      }
+
+      trainState = STATE.RUNNING;
+      const ex = selectedExercise;
+      const duration = 12;
+      hrSamples = generateHrCurve(ex, duration);
+      hrHistory = [];
+      index = 0;
+      totalKcal = 0;
+
+      document.getElementById('exerciseSelector').style.opacity = '0.5';
+      document.getElementById('feedbackCard').style.display = 'none';
+      updateExerciseLabel();
+      renderButtons();
+      renderExerciseGrid();
+
+      timer = setInterval(updateUI, 1000);
+    }
+
+    function handlePause() {
+      trainState = STATE.PAUSED;
+      clearInterval(timer);
+      timer = null;
+      updateExerciseLabel();
+      renderButtons();
+      document.getElementById('statusLog').textContent =
+        '⏸ 训练已暂停 · 点击「继续」恢复或「结束训练」记录进度';
+    }
+
+    function handleResume() {
+      trainState = STATE.RUNNING;
+      updateExerciseLabel();
+      renderButtons();
+      document.getElementById('statusLog').textContent =
+        selectedExercise.name + ' 第 ' + (index + 1) + '/' + hrSamples.length + ' 分钟 · 训练恢复';
+      timer = setInterval(updateUI, 1000);
+    }
+
+    function handleEnd() {
+      clearInterval(timer);
+      timer = null;
+
+      // 保存本次训练记录
+      if (hrHistory.length > 0) {
+        const avgHr = Math.round(hrHistory.reduce((a, b) => a + b, 0) / hrHistory.length);
+        sessionHistory.push({
+          exercise: selectedExercise,
+          durationMin: hrHistory.length,
+          totalKcal: Math.round(totalKcal),
+          avgHr: avgHr,
+          maxHr: Math.max(...hrHistory),
+        });
+      }
+
+      // 更新今日基础消耗
+      const todayBase = getTodayKcalBase();
+      const todayTotal = todayBase;
+      const pct = Math.min(100, (todayTotal / profile.todayTarget) * 100).toFixed(1);
+
+      trainState = STATE.IDLE;
+
+      // 重置当前训练
+      totalKcal = 0;
+      hrHistory = [];
+      hrSamples = [];
+      index = 0;
+
+      // UI 恢复
+      document.getElementById('exerciseSelector').style.opacity = '1';
+      document.getElementById('liveKcal').textContent = '0.0';
+      document.getElementById('liveHr').textContent = '--';
+      document.getElementById('liveZone').textContent = '--';
+      document.getElementById('liveMet').textContent = '--';
+      document.getElementById('equivJog').textContent = '--';
+      document.getElementById('avgHrDisplay').textContent = '--';
+      document.getElementById('todayKcal').textContent = Math.round(todayTotal);
+      document.getElementById('todayPct').textContent = pct + '%';
+      document.getElementById('todayProgress').style.width = pct + '%';
+      ['l1','l2','l3','l4'].forEach(i => document.getElementById(i).className = 'light');
+
+      updateExerciseLabel();
+      renderButtons();
+      renderExerciseGrid();
+
+      // 反馈和历史
+      if (sessionHistory.length > 0) {
+        renderLastFeedback();
+        renderSessionHistory();
+      }
+
+      // 检查目标是否达成
+      if (todayTotal >= profile.todayTarget && !goalReached) {
+        goalReached = true;
+        showGoalBanner();
+      }
+
+      document.getElementById('statusLog').textContent =
+        sessionHistory.length > 0
+          ? `✅ 训练已记录！可切换运动继续，或休息一下 · 今日累计 ${Math.round(todayTotal)} / ${profile.todayTarget} kcal`
+          : '选择训练项目后点击「开始训练」';
+    }
+
+    function showGoalBanner() {
+      const banner = document.getElementById('goalBanner');
+      banner.style.display = 'block';
+      document.querySelector('.container').querySelector('.card').classList.add('goal-reached');
+      setTimeout(() => { banner.style.display = 'none'; }, 8000);
+    }
+
+    // ============================================================
+    // 训练记录渲染
+    // ============================================================
+    function renderSessionHistory() {
+      const card = document.getElementById('sessionHistoryCard');
+      card.style.display = 'block';
+      document.getElementById('sessionCount').textContent = sessionHistory.length;
+
+      const list = document.getElementById('sessionList');
+      list.innerHTML = sessionHistory.map((s, i) => `
+        <div class="session-item">
+          <span class="session-icon">${s.exercise.icon}</span>
+          <div class="session-info">
+            <div class="session-name">${s.exercise.name}</div>
+            <div class="session-meta">${s.durationMin}分钟 · 平均心率 ${s.avgHr} bpm · 最高 ${s.maxHr} bpm</div>
+          </div>
+          <div class="session-kcal">${s.totalKcal} kcal</div>
+        </div>`).join('');
+
+      const totalKcalAll = sessionHistory.reduce((s, r) => s + r.totalKcal, 0);
+      const totalMinAll = sessionHistory.reduce((s, r) => s + r.durationMin, 0);
+      document.getElementById('sessionTotalKcal').textContent = totalKcalAll;
+      document.getElementById('sessionTotalMin').textContent = totalMinAll;
+    }
+
+    function renderLastFeedback() {
+      const last = sessionHistory[sessionHistory.length - 1];
+      const ex = last.exercise;
+      const avgHr = last.avgHr;
+      const maxHrVal = last.maxHr;
+      const maxPossible = maxHr(profile.age);
+      const avgMet = ex.met;
+      const intensityRatio = avgHr / maxPossible;
+
+      let rating, ratingIcon, ratingColor;
+      if (intensityRatio >= 0.85) { rating = '极限强度'; ratingIcon = '⚡'; ratingColor = '#ef4444'; }
+      else if (intensityRatio >= 0.70) { rating = '高强度'; ratingIcon = '🔥'; ratingColor = '#f59e0b'; }
+      else if (intensityRatio >= 0.55) { rating = '中等强度'; ratingIcon = '💪'; ratingColor = '#22c55e'; }
+      else { rating = '低强度'; ratingIcon = '🌱'; ratingColor = '#38bdf8'; }
+
+      document.getElementById('feedbackCard').style.display = 'block';
+      document.getElementById('feedbackContent').innerHTML = `
+        <div class="feedback-item">
+          <span class="feedback-icon">${ratingIcon}</span>
+          <div>
+            <strong style="color:${ratingColor};">${rating}</strong>
+            <div style="font-size:11px;color:var(--muted);">${ex.name} · ${last.durationMin} 分钟 · MET ${ex.met}</div>
+          </div>
+        </div>
+        <div class="feedback-item">
+          <span class="feedback-icon">❤️</span>
+          <div>
+            <strong>平均心率 ${avgHr} bpm</strong>（最大 ${maxHrVal} / 上限 ${maxPossible}）
+            <div style="font-size:11px;color:var(--muted);">强度比 ${Math.round(intensityRatio * 100)}%</div>
+          </div>
+        </div>
+        <div class="feedback-item">
+          <span class="feedback-icon">🎯</span>
+          <div>
+            <strong>本组消耗 ${last.totalKcal} kcal</strong>
+            <div style="font-size:11px;color:var(--muted);">
+              今日累计 ${getTodayKcalBase()} / ${profile.todayTarget} kcal ·
+              完成度 ${Math.round(getTodayKcalBase() / profile.todayTarget * 100)}%
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function updateTodayDisplay() {
+      const base = getTodayKcalBase();
+      document.getElementById('todayKcal').textContent = Math.round(base);
+      document.getElementById('todayPct').textContent = (base / profile.todayTarget * 100).toFixed(1) + '%';
+      document.getElementById('todayProgress').style.width = (base / profile.todayTarget * 100) + '%';
+    }
+
+    // ============================================================
+    // 初始化
+    // ============================================================
+    renderExerciseGrid();
+    selectExercise('rope_skip');
+    updateTodayDisplay();
+
+    (async function () {
+      await Auth.init();
+      loadUserProfile();
+      if (Auth.currentUser) {
+        document.getElementById('headerUserName').textContent = Auth.getUserAvatar() + ' ' + Auth.getUserDisplayName();
+      }
+    })();
+  </script>
+</body>
+</html>
